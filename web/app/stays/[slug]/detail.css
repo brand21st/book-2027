@@ -75,6 +75,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .d-reviews, .d-boxes, .d-host, .d-know { grid-template-columns: 1fr; } .d-map { height: 300px; } .d-points li { gap: .8rem; } .d-points .icon { margin-left: 0; }
   .d-bar:not([hidden]) { position: fixed; inset: auto 0 0; z-index: 15; display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--paper); border-top: 1px solid var(--line); padding: .8rem 1.25rem calc(.8rem + env(safe-area-inset-bottom)); }
   .d-bar p { line-height: 1.3; } .d-bar strong { font-size: 1.125rem; font-weight: 600; } .d-bar small { display: block; color: var(--quiet); font-size: .875rem; } .d-bar .button { white-space: nowrap; border-radius: 99px; }
+  body:has(.d-bar:not([hidden])) .toast-at { bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
   body:has(.d-bar) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 420px) { .d-offers { grid-template-columns: 1fr; } }

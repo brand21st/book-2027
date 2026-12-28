@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from "@nestjs/common";
-import { AuthGuard } from "./auth.guard.js";
-import { CreateBookingDto, ListingsQueryDto, QuoteQueryDto } from "./dto.js";
+import { AuthGuard, MaybeUserGuard } from "./auth.guard.js";
+import { CreateBookingDto, ListingsQueryDto, QuoteQueryDto, TripQueryDto } from "./dto.js";
 import { CurrentUser } from "./current-user.js";
 import { ListingsService } from "./listings.service.js";
 import type { User } from "./types.js";
@@ -25,14 +25,16 @@ export class ListingsController {
     return this.listings.list(query);
   }
 
+  /** A logged-in guest's own price, with their discount taken off. */
   @Get("listings/:slug/quote")
-  quote(@Param("slug") slug: string, @Query(dtoPipe(QuoteQueryDto)) query: QuoteQueryDto) {
-    return this.listings.quote(slug, query.checkIn, query.checkOut);
+  @UseGuards(MaybeUserGuard)
+  quote(@CurrentUser() user: User | undefined, @Param("slug") slug: string, @Query(dtoPipe(QuoteQueryDto)) query: QuoteQueryDto) {
+    return this.listings.quote(slug, query.checkIn, query.checkOut, user);
   }
 
   @Get("listings/:slug")
-  detail(@Param("slug") slug: string) {
-    return this.listings.detail(slug);
+  detail(@Param("slug") slug: string, @Query(dtoPipe(TripQueryDto)) trip: TripQueryDto) {
+    return this.listings.detail(slug, trip);
   }
 
   @Post("bookings")

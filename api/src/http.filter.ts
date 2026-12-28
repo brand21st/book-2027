@@ -13,6 +13,7 @@ export class HttpFilter implements ExceptionFilter {
     if (exception instanceof HttpError) {
       return reply.status(exception.statusCode).send({
         error: exception.statusCode === 500 ? "Something went wrong on our side." : exception.message,
+        ...exception.extra,
       });
     }
     if (exception instanceof NotFoundException) {

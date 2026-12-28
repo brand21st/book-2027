@@ -6,6 +6,8 @@ import { createContext, use, useEffect, useRef, useState, type FormEvent, type R
 import type { Booking, DateRange, Quote, User } from "../../api/src/types.ts";
 import { call } from "@/lib/call";
 import { nightsBetween, plural, rupees, shortDate } from "@/lib/format";
+import { datesGone } from "@/lib/taken";
+import { useFresh } from "@/lib/use-fresh";
 import Calendar from "./Calendar";
 
 interface Props { slug: string; price: number; maxGuests: number; maxNights: number; today: string; booked: DateRange[]; user: User | null; initial: { checkIn: string; checkOut: string; guests: number } }
@@ -20,6 +22,7 @@ function useBookingState({ initial, ...stay }: Props) {
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState<Booking | null>(null);
   const [guests, setGuests] = useState(initial.guests);
+  const [asked, setAsked] = useState(0); // Goes up to fetch the price again for the same dates.
   const { checkIn, checkOut } = dates;
 
   useEffect(() => {
@@ -29,13 +32,23 @@ function useBookingState({ initial, ...stay }: Props) {
       .then(setQuote)
       .catch((e: Error) => { if (!stop.signal.aborted) setError(e.message); });
     return () => stop.abort();
-  }, [slug, checkIn, checkOut]);
+  }, [slug, checkIn, checkOut, asked]);
 
   const change = (nextIn: string, nextOut: string) => {
     setDates({ checkIn: nextIn, checkOut: nextOut });
     setQuote(null);
     setError("");
   };
+
+  // Their own new booking would look like someone else's, so nothing is checked while sending or once done.
+  const settled = sending || done !== null;
+  useFresh(settled);
+  const gone = !settled && datesGone(stay.booked, checkIn, checkOut);
+  useEffect(() => {
+    if (!gone) return;
+    change("", "");
+    setError("Some of those nights have just been taken. Please pick other dates.");
+  }, [gone]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,10 +57,12 @@ function useBookingState({ initial, ...stay }: Props) {
     try {
       setDone(await call<Booking>("/api/bookings", {
         method: "POST",
-        json: { listing: slug, checkIn, checkOut, guests },
+        json: { listing: slug, checkIn, checkOut, guests, total: quote?.total },
       }));
     } catch (e) {
       setError((e as Error).message);
+      // A discount may have ended since the price was shown.
+      setAsked((n) => n + 1);
     } finally {
       setSending(false);
       router.refresh(); // brings back the latest taken nights
@@ -109,7 +124,7 @@ export default function BookingPanel() {
         <h2>Your nights are held</h2>
         <p>{done.name}, you're staying from {shortDate(done.checkIn)} to {shortDate(done.checkOut)} ({plural(done.nights, "night")}, {plural(done.guests, "guest")}).</p>
         <p className="reference">{done.reference}</p>
-        <p>The total is {rupees(done.total)}, and nothing has been charged.</p>
+        <p>The total is {rupees(done.total)}, and nothing has been charged.{done.discount && ` You saved ${rupees(done.discount.amount)}.`}</p>
         <Link className="button" href="/bookings">See my bookings</Link>
         <button type="button" className="button second" onClick={again}>Book more nights</button>
       </div>
@@ -158,6 +173,7 @@ export default function BookingPanel() {
       {quote && (
         <dl className="quote">
           <div><dt>{rupees(quote.nightly)} × {plural(quote.nights, "night")}</dt><dd>{rupees(quote.subtotal)}</dd></div>
+          {quote.discount && <div className="saving"><dt>{quote.discount.label}</dt><dd>−{rupees(quote.discount.amount)}</dd></div>}
           <div><dt>Cleaning</dt><dd>{rupees(quote.cleaning)}</dd></div>
           <div><dt>Service fee</dt><dd>{rupees(quote.service)}</dd></div>
           <div className="total"><dt>Total</dt><dd>{rupees(quote.total)}</dd></div>

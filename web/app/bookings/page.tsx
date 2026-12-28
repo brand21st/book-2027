@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { MyBooking } from "../../../api/src/types.ts";
 import CancelBooking from "@/components/CancelBooking";
+import PhoneNumber from "@/components/PhoneNumber";
 import StayPhoto from "@/components/StayPhoto";
-import { getMyBookings } from "@/lib/api";
+import { getMyBookings, getMyPhone } from "@/lib/api";
 import { plural, rupees, shortDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "My bookings" };
@@ -16,7 +17,7 @@ const GROUPS: { title: string; has: MyBooking["status"][] }[] = [
 ];
 
 export default async function BookingsPage() {
-  const result = await getMyBookings();
+  const [result, phone] = await Promise.all([getMyBookings(), getMyPhone()]);
   if (!result.ok && result.status === 401) redirect("/login?next=/bookings");
   return (
     <div className="wrap stay">
@@ -38,12 +39,13 @@ export default async function BookingsPage() {
                     {b.status === "current" && <p>You're staying here now.</p>}
                     {b.status === "upcoming" && <CancelBooking reference={b.reference} name={b.listing.name} />}
                   </div>
-                  <div className="trip-side"><strong>{rupees(b.total)}</strong><span className="quiet">{b.reference}</span></div>
+                  <div className="trip-side"><strong>{rupees(b.total)}</strong>{b.discount > 0 && <span className="quiet">You saved {rupees(b.discount)}</span>}<span className="quiet">{b.reference}</span></div>
                 </li>
               ))}</ul>
             </section>
           );
         })}
+      {phone.ok && (phone.data.phone || phone.data.available) && <PhoneNumber {...phone.data} />}
     </div>
   );
 }

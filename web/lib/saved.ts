@@ -12,14 +12,17 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); window.removeEventListener("storage", listener); };
 }
 
+/** Saves or removes a stay, and says which. "failed" means the browser refused to store it. */
+export function flip(slug: string): "saved" | "removed" | "failed" {
+  const now = read().split(",").filter(Boolean), had = now.includes(slug);
+  try { localStorage.setItem(KEY, (had ? now.filter((s) => s !== slug) : [...now, slug]).join(",")); } catch { return "failed"; }
+  listeners.forEach((l) => l());
+  return had ? "removed" : "saved";
+}
+
 /** Saved stays live in this browser. `ready` is false until the browser has been read. */
 export function useSaved() {
   const raw = useSyncExternalStore(subscribe, read, () => null);
   const slugs = raw ? raw.split(",") : [];
-  const toggle = (slug: string) => {
-    const now = read().split(",").filter(Boolean);
-    try { localStorage.setItem(KEY, (now.includes(slug) ? now.filter((s) => s !== slug) : [...now, slug]).join(",")); } catch { return; }
-    listeners.forEach((l) => l());
-  };
-  return { ready: raw !== null, slugs, toggle };
+  return { ready: raw !== null, slugs, toggle: flip };
 }

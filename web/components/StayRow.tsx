@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import type { ListingCard } from "../../api/src/types.ts";
 import { loved } from "@/lib/filters";
-import { nightsBetween, plural, rupees } from "@/lib/format";
+import { dateRange, plural, rupees } from "@/lib/format";
+import { cardHref } from "@/lib/offer";
 import Icon, { amenityIcon } from "./Icon";
 import SaveButton from "./SaveButton";
 import StayPhoto from "./StayPhoto";
@@ -12,11 +13,10 @@ import StayPhoto from "./StayPhoto";
 const SHOWN = 3;
 
 /** A wide result: photos on the left, what matters for choosing on the right. */
-export default function StayRow({ stay, trip, order }: { stay: ListingCard; trip: string; order: number }) {
+export default function StayRow({ stay, guests, order }: { stay: ListingCard; guests?: string; order: number }) {
   const [all, setAll] = useState(false);
-  const href = `/stays/${stay.slug}${trip && `?${trip}`}`;
-  const dates = new URLSearchParams(trip);
-  const nights = nightsBetween(dates.get("checkIn"), dates.get("checkOut"));
+  const href = cardHref(stay, guests);
+  const { checkIn, checkOut, nights, total } = stay.offer;
   const amenities = stay.amenities ?? [];
   const extra = amenities.length - SHOWN;
   return (
@@ -38,7 +38,7 @@ export default function StayRow({ stay, trip, order }: { stay: ListingCard; trip
           {extra > 0 && <li><button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show less" : `${extra} more`}</button></li>}
         </ul>
         <div className="r-foot">
-          <p><strong>{rupees(stay.price)}</strong> a night{nights > 0 && <span>{rupees(stay.price * nights)} for {plural(nights, "night")}</span>}</p>
+          <p><strong>{rupees(total)}</strong> for {plural(nights, "night")}{checkIn && checkOut && <span>{dateRange(checkIn, checkOut)}</span>}<small>{rupees(stay.price)} a night before fees</small></p>
           <div>
             <Link className="button second" href={href} aria-label={`View ${stay.name}`}>View stay</Link>
             <Link className="button" href={`${href}#reserve`} aria-label={`Reserve ${stay.name}`}>Reserve<Icon name="arrow" size={16} /></Link>
@@ -66,7 +66,7 @@ function RowPhotos({ stay, href, first }: { stay: ListingCard; href: string; fir
         {/* The stay's name is the real link. The last photo stays underneath while the next one fades in. */}
         <Link href={href} tabIndex={-1} aria-hidden="true">
           {was !== at && <StayPhoto key={`${was}-under`} photo={photos[was]!} sizes={sizes} />}
-          <span key={at} className={was === at ? undefined : "r-fade"}><StayPhoto photo={photos[at]!} sizes={sizes} priority={first && at === 0} /></span>
+          <span key={at} className={was === at ? undefined : "r-fade"}><StayPhoto photo={photos[at]!} sizes={sizes} preload={first && at === 0} /></span>
         </Link>
         {photos.length > 1 && <>
           <button type="button" className="turn back" aria-label={`Previous photo of ${stay.name}`} onClick={() => go(-1)}><Icon name="left" size={16} /></button>

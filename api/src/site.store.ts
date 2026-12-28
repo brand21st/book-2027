@@ -1,5 +1,5 @@
 import type { Db } from "./db.js";
-import type { BookingSettings, LandingRow, RowFilter, SiteContent } from "./types.js";
+import type { BookingSettings, LandingRow, Loyalty, RowFilter, SiteContent } from "./types.js";
 
 interface Settings {
   seo: Pick<SiteContent, "title" | "description">;
@@ -7,6 +7,7 @@ interface Settings {
   footer: SiteContent["footer"];
   contact: SiteContent["contact"];
   booking: BookingSettings;
+  loyalty: Loyalty;
 }
 
 /** Used for anything the database doesn't have yet. */
@@ -33,6 +34,7 @@ export const DEFAULT_SITE: Settings = {
   },
   contact: { email: "", phone: "" },
   booking: { servicePercent: 8, maxNights: 30 },
+  loyalty: { on: true, tiers: [{ name: "Regular", stays: 2, percent: 5 }, { name: "Favourite", stays: 5, percent: 10 }, { name: "Family", stays: 10, percent: 15 }] },
 };
 
 type RowRecord = Pick<LandingRow, "id" | "title" | "note" | "kind"> & { settings: RowFilter & { slugs?: string[] } };
@@ -62,5 +64,9 @@ export class SiteStore {
 
   async booking() {
     return (await this.settings(["booking"])).booking;
+  }
+
+  async loyalty() {
+    return (await this.settings(["loyalty"])).loyalty;
   }
 }

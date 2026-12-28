@@ -63,8 +63,8 @@ export const matching = (stays: ListingCard[], f: Filters, skip?: FilterGroup) =
   && (skip === "price" || ((f.min === null || s.price >= f.min) && (f.max === null || s.price <= f.max))));
 
 export function sorted(stays: ListingCard[], sort: Sort) {
-  if (sort === "price-low") return stays.toSorted((a, b) => a.price - b.price);
-  if (sort === "price-high") return stays.toSorted((a, b) => b.price - a.price);
+  if (sort === "price-low") return stays.toSorted((a, b) => a.offer.total - b.offer.total);
+  if (sort === "price-high") return stays.toSorted((a, b) => b.offer.total - a.offer.total);
   if (sort === "rating") return stays.toSorted((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   return stays;
 }

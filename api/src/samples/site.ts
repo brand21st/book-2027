@@ -11,7 +11,7 @@ export const landingRows: LandingRow[] = [
   row("rajasthan", "Homes across Rajasthan", { state: "Rajasthan" }),
   inLand("hills", "Wake up above the clouds"),
   inLand("backwater", "Drift for a day or two"),
-  row("budget", "Under ₹3,000 a night", { maxPrice: 2999 }),
+  row("budget", "Under ₹3,000 a night", { maxPrice: 2999 }, "Nightly rate, before cleaning and service fees"),
   inLand("forest", "Stay where the birds do"),
   inLand("desert", "Sleep under more stars"),
   inLand("city", "Down an old city lane"),

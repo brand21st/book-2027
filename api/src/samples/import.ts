@@ -1,6 +1,8 @@
 import { addDays } from "../dates.js";
 import type { Db } from "../db.js";
 import { DEFAULT_SITE } from "../site.store.js";
+import { fillSampleBookings } from "./bookings.js";
+import { fillSampleRooms } from "./rooms.js";
 import { landingRows } from "./site.js";
 import { listings } from "./stays.js";
 import { townCentre } from "./towns.js";
@@ -57,6 +59,8 @@ export function importSamples(db: Db, today: string, { bookings = true }: { book
       JOIN app.stays s ON s.slug = b.slug AND s.is_demo
       WHERE NOT EXISTS (SELECT 1 FROM app.bookings other WHERE other.stay_id = s.id)
       RETURNING id`, [JSON.stringify(nights)]);
+    await fillSampleBookings(t, today);
+    await fillSampleRooms(t, today);
     return { stays: added.length, bookings: booked.length };
   });
 }
