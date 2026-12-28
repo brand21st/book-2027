@@ -1,16 +1,18 @@
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { createNestApp } from "./app.js";
 import { todayInIndia } from "./dates.js";
 import { openLocal, openPg } from "./db.js";
+import { inApi } from "./env.js";
 import { importSamples } from "./samples/import.js";
 
-const inApi = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-if (existsSync(inApi(".env"))) process.loadEnvFile(inApi(".env"));
 const production = process.env.NODE_ENV === "production";
 
 async function openDatabase() {
-  if (process.env.DATABASE_URL) return openPg(process.env.DATABASE_URL);
+  if (process.env.DATABASE_URL) {
+    const db = openPg(process.env.DATABASE_URL);
+    // Guests get a clear message while it's unreachable, so carry on, but say why here.
+    await db.query("SELECT 1 FROM app.stays LIMIT 1").catch((error: Error) => console.error("The database isn't ready:", error.message));
+    return db;
+  }
   if (production) throw new Error("DATABASE_URL is missing. See api/.env.example.");
   console.log("DATABASE_URL isn't set, so this uses a local database.");
   const db = await openLocal(process.env.LOCAL_DB ?? inApi("data/pg"));
