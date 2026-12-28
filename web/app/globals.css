@@ -136,6 +136,7 @@ main > .stay:not(.d) { padding-block: 2rem 4rem; }
 }
 @media (max-width: 760px) {
   .wrap { width: calc(100% - 2.5rem); } .track { --cols: 1.6; margin-right: -1.25rem; } .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.5rem .9rem; }
+  .cards .card-top { flex-wrap: wrap; column-gap: .6rem; row-gap: 0; } .cards .badge { top: .5rem; left: .4rem; padding: .2rem .45rem; font-size: .6875rem; }
   .shelves { padding-top: 1.5rem; gap: 2rem; } .shelf-tools { display: none; }
   .top:not(.full) .top-in { grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; min-height: 68px; } .quick { display: none; } .top:not(.full) .logo { font-size: 0; gap: 0; } .top:not(.full) .account-nav a.round { display: none; } .top:not(.full) .finder { width: 100%; }
   .mini { display: flex; width: 100%; } .mini span { padding: 0 .7rem; } .mini span:first-child { flex: 1; text-align: left; } .top:not(.full) .mini span + span { display: none; }

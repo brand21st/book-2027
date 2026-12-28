@@ -104,15 +104,19 @@ export class ListingsService {
     return { today: now, listings: cards };
   }
 
-  async detail(slug: string): Promise<ListingDetail> {
+  /** Similar stays follow the guest's own dates and party. Dates that can't be booked are ignored, so an old link still opens. */
+  async detail(slug: string, { checkIn, checkOut, guests }: { checkIn?: string; checkOut?: string; guests?: number } = {}): Promise<ListingDetail> {
     const now = this.today();
     const [listings, settings] = await Promise.all([this.stays.live(), this.site.booking()]);
     const listing = listings.find((l) => l.slug === slug);
     if (!listing) throw new HttpError(404, NO_STAY);
-    const others = listings.filter((l) => l !== listing);
+    const nights = checkIn && checkOut && checkIn >= now ? nightsBetween(checkIn, checkOut) : 0;
+    const searched = checkIn && checkOut && nights >= 1 && nights <= settings.maxNights ? { checkIn, checkOut } : undefined;
+    const busy = searched && await this.bookings.busyStays(searched.checkIn, searched.checkOut);
+    const others = listings.filter((l) => l !== listing && (!guests || l.guests >= guests) && !busy?.has(l.slug));
     const similar = [...others.filter((l) => l.land === listing.land), ...others.filter((l) => l.land !== listing.land)];
     const { id, ...shown } = listing;
-    const [booked, cards] = await Promise.all([this.bookings.booked(id, now), this.cards(similar.slice(0, 3), settings)]);
+    const [booked, cards] = await Promise.all([this.bookings.booked(id, now), this.cards(similar.slice(0, 3), settings, searched)]);
     return { ...shown, ...score(listing), maxNights: settings.maxNights, today: now, booked, similar: cards };
   }
 

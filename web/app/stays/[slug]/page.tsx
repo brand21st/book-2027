@@ -20,16 +20,26 @@ import "./detail.css";
 const load = cache(getListing);
 type Props = PageProps<"/stays/[slug]">;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const result = await load((await params).slug);
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const result = await load((await params).slug, tripOf(await searchParams));
   return result.ok ? { title: `${result.data.name}, ${result.data.place}`, description: result.data.summary } : { title: "Stay" };
 }
 
-const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && addDays(v, 0) === v;
+
+/** The searched dates and guests, for the similar stays. Anything malformed is left out, so the page still opens. */
+function tripOf({ checkIn, checkOut, guests }: Awaited<Props["searchParams"]>) {
+  const trip = new URLSearchParams();
+  if (isDate(checkIn) && isDate(checkOut)) { trip.set("checkIn", checkIn); trip.set("checkOut", checkOut); }
+  const party = Number(guests);
+  if (Number.isInteger(party) && party >= 1 && party <= 20) trip.set("guests", String(party));
+  return trip.toString();
+}
 
 export default async function StayPage({ params, searchParams }: Props) {
   const [{ slug }, query, user] = await Promise.all([params, searchParams, getUser()]);
-  const result = await load(slug);
+  const trip = tripOf(query);
+  const result = await load(slug, trip);
   if (!result.ok) {
     if (result.status === 404) notFound();
     return <div className="wrap"><p className="notice" role="alert">{result.error}</p></div>;
@@ -144,7 +154,7 @@ export default async function StayPage({ params, searchParams }: Props) {
           </div>
         </section>
 
-        {stay.similar.length > 0 && <section aria-labelledby="more"><h2 id="more">More stays like this</h2><div className="cards">{stay.similar.map((s) => <StayCard key={s.slug} stay={s} />)}</div></section>}
+        {stay.similar.length > 0 && <section aria-labelledby="more"><h2 id="more">More stays like this</h2><div className="cards">{stay.similar.map((s) => <StayCard key={s.slug} stay={s} guests={new URLSearchParams(trip).get("guests") ?? undefined} />)}</div></section>}
         <BookingBar />
       </div>
       <nav className="crumbs" aria-label="Breadcrumb"><ol className="wrap">

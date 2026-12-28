@@ -15,7 +15,7 @@ npm run build && npm start
 | Endpoint | What it does |
 |---|---|
 | `GET /api/listings` | List stays. Filters: `land`, `place`, `guests`, `checkIn`, `checkOut`, `sort`. Each stay has an `offer`: the searched dates or its next free weekend, with the full price |
-| `GET /api/listings/:slug` | One stay, with taken nights and similar stays |
+| `GET /api/listings/:slug` | One stay, with taken nights and similar stays. Takes `checkIn`, `checkOut` and `guests` for the similar stays |
 | `GET /api/listings/:slug/quote` | Price for `checkIn` and `checkOut` |
 | `POST /api/bookings` | Reserve nights (login needed). Returns 409 if any are taken |
 | `GET /api/bookings` | The logged-in guest's bookings |
