@@ -6,13 +6,14 @@ import type { Booking, DateRange, MyBooking, Photo, Quote, User } from "./types.
 
 type MineRow = DateRange & Pick<MyBooking, "reference" | "guests" | "total"> & Omit<MyBooking["listing"], "cover"> & { cancelled: boolean; cover: Photo };
 
+export const newReference = () => `OT-${randomBytes(4).toString("hex").toUpperCase()}`;
 
 export class BookingsStore {
   constructor(private readonly db: Db) {}
 
   /** Null when some of the nights are taken. The database decides that, so two guests can't both win. */
   async book({ stayId, slug, guests, user, quote }: { stayId: string; slug: string; guests: number; user: User; quote: Quote }): Promise<Booking | null> {
-    const reference = `OT-${randomBytes(4).toString("hex").toUpperCase()}`;
+    const reference = newReference();
     // Locking the stay makes bookings for it queue up. Without that, two at once can each wait for the other.
     const insert = () => this.db.query(`
       INSERT INTO app.bookings (reference, stay_id, profile_id, check_in, check_out, guests, status, nightly, subtotal, cleaning, service, total)

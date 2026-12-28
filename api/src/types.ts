@@ -159,12 +159,43 @@ export interface AdminBookingDetail extends AdminBooking {
   live: boolean;
 }
 
-/** Something that takes up nights: a booking, or dates the owner has blocked. */
+export const BLOCK_REASONS = ["repairs", "own_use", "booked_elsewhere", "other"] as const;
+export type BlockReason = (typeof BLOCK_REASONS)[number];
+/** own: a booking the owner made from a hold. guest: made on the site, so view-only. */
+export type EntryKind = "block" | "hold" | "own" | "guest";
+export interface Room { id: string; name: string; sleeps: number }
+
+/** Something that takes up nights: a booking, a hold, or dates the owner has blocked. */
 export interface CalendarEntry extends DateRange {
   reference: string;
+  kind: EntryKind;
   state: BookingState | "blocked";
+  /** Who booked, or who a hold is for. */
   guest: string | null;
+  /** Null for the whole home. */
+  rooms: Room[] | null;
+  /** When a hold ends, in India: 2026-12-28T14:05. */
+  until: string | null;
+  reason: BlockReason | null;
 }
+
+export interface EntryDetail extends CalendarEntry {
+  slug: string;
+  stay: string;
+  /** Sent back with a change, so one made in another tab isn't lost. */
+  version: string;
+  phone: string | null;
+  note: string | null;
+  guests: number;
+  total: number;
+  /** Nights and cleaning at the home's normal price. Null for rooms, which have no price of their own. */
+  usualTotal: number | null;
+  /** False once it has ended or been released. */
+  changeable: boolean;
+}
+
+/** What's in the way of a change. */
+export type Clash = Pick<CalendarEntry, "reference" | "kind" | "guest" | "checkIn" | "checkOut" | "rooms" | "reason">;
 
 export interface CalendarStay {
   slug: string;

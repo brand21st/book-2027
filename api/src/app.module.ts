@@ -6,7 +6,9 @@ import { AdminController } from "./admin.controller.js";
 import { AdminStore } from "./admin.store.js";
 import { AuthGuard } from "./auth.guard.js";
 import { BookingsStore } from "./bookings.store.js";
+import { ChangesController } from "./changes.controller.js";
 import type { Db } from "./db.js";
+import { EntriesStore } from "./entries.store.js";
 import { HoldsTimer } from "./holds.timer.js";
 import { ListingsController } from "./listings.controller.js";
 import { ListingsService } from "./listings.service.js";
@@ -28,10 +30,10 @@ export class AppModule {
   static forRoot(options: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [ListingsController, AccountsController, SiteController, ...(options.admin ? [AdminController] : [])],
+      controllers: [ListingsController, AccountsController, SiteController, ...(options.admin ? [AdminController, ChangesController] : [])],
       providers: [
         { provide: DB, useValue: options.db },
-        ...[StaysStore, BookingsStore, AccountsStore, SiteStore, AdminStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
+        ...[StaysStore, BookingsStore, AccountsStore, SiteStore, AdminStore, EntriesStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
         { provide: TODAY, useValue: options.today },
         { provide: COOKIE_SECURE, useValue: options.secure },
         ListingsService,

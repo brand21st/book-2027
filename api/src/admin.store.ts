@@ -1,9 +1,9 @@
 import { addDays, nightsBetween } from "./dates.js";
 import type { Db } from "./db.js";
+import { STATE } from "./nights.js";
 import { BOOKING_STATES, type AdminBooking, type AdminBookingDetail, type AdminBookingPage, type BookingState, type Calendar, type CalendarEntry, type CalendarStay, type Dashboard, type DashboardStats, type Land, type LandNights, type MonthValue } from "./types.js";
 
 // Every query built from these takes today's date as $1.
-const STATE = `CASE WHEN b.status <> 'confirmed' THEN b.status WHEN b.check_in > $1::date THEN 'upcoming' WHEN b.check_out > $1::date THEN 'staying' ELSE 'past' END`;
 const COLUMNS = `b.reference, ${STATE} AS state, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", b.guests, b.total, p.name AS guest,
   s.slug, s.name AS stay, s.place, jsonb_build_object('from', s.arrival_from, 'time', s.arrival_time) AS arrival,
   (SELECT jsonb_build_object('src', f.src, 'alt', f.alt, 'caption', f.caption) FROM app.stay_photos f WHERE f.stay_id = s.id ORDER BY f.position LIMIT 1) AS cover`;

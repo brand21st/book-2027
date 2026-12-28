@@ -18,3 +18,12 @@ export const nextWeekends = (today: string, count: number) => {
 
 export const nightsBetween = (a: string, b: string) =>
   Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+
+/** India has one time zone and no summer time. */
+export const fromIndiaTime = (at: string) => new Date(`${at}:00+05:30`);
+
+/** When a hold ends: at the time asked for, or a day from now, but never after its first night's day. */
+export function endOfHold(firstNight: string, until: string | undefined, now: Date) {
+  const asked = until ? fromIndiaTime(until).getTime() : now.getTime() + DAY;
+  return new Date(Math.min(asked, fromIndiaTime(`${addDays(firstNight, 1)}T00:00`).getTime()));
+}
