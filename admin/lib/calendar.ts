@@ -1,5 +1,5 @@
 import type { BlockReason, CalendarEntry, CalendarStay, DateRange, Room } from "../../api/src/types.ts";
-import { addDays, dates, fullDate, longMonth, shortDate } from "./format.ts";
+import { addDays, dates, daysBetween, fullDate, longMonth, shortDate } from "./format.ts";
 
 export const VIEWS = ["day", "week", "month"] as const;
 export type View = (typeof VIEWS)[number];
@@ -28,6 +28,17 @@ export const lanes = (stay: Pick<CalendarStay, "rooms" | "entries">): Lane[] =>
   [{ room: null, entries: stay.entries }, ...stay.rooms.map((room) => ({ room, entries: laneEntries(stay, room) }))];
 const laneEntries = (stay: Pick<CalendarStay, "entries">, room: Room | null) =>
   room ? stay.entries.filter((e) => !e.rooms || e.rooms.some((r) => r.id === room.id)) : stay.entries;
+
+/** What the home's own row shows: whoever has all of it, and stays in rooms that have since been removed. */
+export const homeEntries = (stay: Pick<CalendarStay, "rooms" | "entries">) =>
+  stay.entries.filter((e) => !e.rooms || e.rooms.some((r) => !stay.rooms.some((now) => now.id === r.id)));
+
+/** A new first date. The leaving day moves only when it has to, and by the same length. Half-typed years come before the earliest date, and change nothing else. */
+export function moveFirst(range: DateRange & { nights: number }, checkIn: string, earliest: string) {
+  if (!checkIn || checkIn < earliest) return { ...range, checkIn };
+  if (checkIn >= range.checkOut) return { checkIn, checkOut: addDays(checkIn, range.nights), nights: range.nights };
+  return { checkIn, checkOut: range.checkOut, nights: daysBetween(checkIn, range.checkOut) };
+}
 
 export const isFree = (entries: DateRange[], night: string, today: string) => night >= today && !entries.some((e) => e.checkIn <= night && night < e.checkOut);
 

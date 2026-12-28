@@ -97,3 +97,13 @@ test("refuses lists that make no sense, and edits made on an old copy", async ()
   assert.equal((await app.inject("/api/admin/stays/nowhere/rooms")).statusCode, 404);
   assert.equal((await app.inject({ method: "PUT", url: URL, payload: { version: "x", rooms: [] } })).statusCode, 403);
 });
+
+test("when one room is left, what's booked in it becomes the whole home, and can still be changed", async () => {
+  const [front] = (await save([FRONT, BACK])).rooms;
+  const { reference } = (await block("2027-02-02", "2027-02-04", [front!.id])).json() as { reference: string };
+  await save([front!]);
+  const entry = (await app.inject(`/api/admin/entries/${reference}`)).json() as { rooms: unknown; version: string };
+  assert.equal(entry.rooms, null);
+  const res = await app.inject({ method: "PATCH", url: `/api/admin/entries/${reference}`, headers, payload: { version: entry.version, checkIn: "2027-02-02", checkOut: "2027-02-05", reason: "repairs" } });
+  assert.equal(res.statusCode, 200, res.body);
+});

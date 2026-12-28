@@ -7,7 +7,7 @@ import { useDesk } from "@/components/calendar/Desk";
 import Guide from "@/components/calendar/Guide";
 import { about, LOOKS } from "@/components/calendar/looks";
 import { laneKey, usePicking, type Row } from "@/components/calendar/use-picking";
-import { endText, entryTitle, isFree, lanes, opensWith } from "@/lib/calendar";
+import { endText, entryTitle, homeEntries, isFree, lanes, opensWith } from "@/lib/calendar";
 import { addDays, dates, daysBetween, dayName, isWeekendNight, plural, shortMonth, shortName, weekday } from "@/lib/format";
 import { address, type Query } from "@/lib/query";
 import { cn } from "@/lib/utils";
@@ -44,8 +44,7 @@ const Lane = memo(function Lane({ stay, room, entries, nights, today, activeNigh
   const days = nights.length;
   const key = laneKey(stay.slug, room);
   const sold = stay.rooms.length;
-  // At a home with rooms, its own row shows who has all of it. The rest is counted.
-  const bars = room || !sold ? entries : entries.filter((e) => !e.rooms);
+  const bars = room ? entries : homeEntries(stay); // Rooms taken one by one are counted instead.
   const name = room ? `${stay.name}, ${room.name}` : stay.name;
   const picked = pickedIn && placeOf({ checkIn: pickedIn, checkOut: pickedOut }, nights[0]!, days);
   return (

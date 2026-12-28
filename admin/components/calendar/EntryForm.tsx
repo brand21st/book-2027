@@ -8,7 +8,7 @@ import { Alert, box, Choices, Field } from "@/components/calendar/fields";
 import { LOOKS } from "@/components/calendar/looks";
 import { Button } from "@/components/ui/button";
 import { SheetTitle } from "@/components/ui/sheet";
-import { endText, indiaTime, REASONS } from "@/lib/calendar";
+import { endText, indiaTime, moveFirst, REASONS } from "@/lib/calendar";
 import { send, type Sent } from "@/lib/changes";
 import { addDays, dates, daysBetween, plural, rupees } from "@/lib/format";
 import { address } from "@/lib/query";
@@ -19,7 +19,7 @@ const HOUR = 3_600_000;
 const wide = "h-11 rounded-full px-5";
 const noun = { block: "block", hold: "hold", own: "booking", guest: "booking" };
 
-interface Props { homes: Home[]; today: string; onDone: (message?: string) => void; draft?: Draft; entry?: EntryDetail }
+interface Props { homes: Home[]; today: string; onDone: (message?: string) => void; onBusy: (busy: boolean) => void; draft?: Draft; entry?: EntryDetail }
 
 /** A new block or hold, or one that's already on the calendar. */
 export default function EntryForm({ entry, ...props }: Props) {
@@ -27,13 +27,14 @@ export default function EntryForm({ entry, ...props }: Props) {
   return <Fields key={latest?.version ?? "new"} {...props} entry={latest} onLatest={setLatest} />;
 }
 
-function Fields({ homes, today, draft, entry, onDone, onLatest }: Props & { onLatest: (entry: EntryDetail) => void }) {
+function Fields({ homes, today, draft, entry, onDone, onBusy, onLatest }: Props & { onLatest: (entry: EntryDetail) => void }) {
   const [form, setForm] = useState(() => ({
     kind: entry?.kind ?? ("block" as EntryDetail["kind"]),
     slug: entry?.slug ?? (draft?.slug || homes[0]?.slug || ""),
     rooms: entry ? entry.rooms?.map((r) => r.id) ?? null : draft?.room ? [draft.room] : null,
     checkIn: entry?.checkIn ?? draft!.checkIn,
     checkOut: entry?.checkOut ?? draft!.checkOut,
+    nights: daysBetween(entry?.checkIn ?? draft!.checkIn, entry?.checkOut ?? draft!.checkOut),
     reason: entry?.reason ?? ("" as BlockReason | ""),
     name: entry?.guest ?? "",
     phone: entry?.phone ?? "",
@@ -54,8 +55,9 @@ function Fields({ homes, today, draft, entry, onDone, onLatest }: Props & { onLa
   const changed = JSON.stringify(form) !== JSON.stringify(first);
   const locked = !!entry && (!entry.changeable || entry.kind === "guest");
   const home = homes.find((h) => h.slug === slug);
-  const datesOk = !!checkIn && !!checkOut && checkOut > checkIn;
-  const nights = datesOk ? daysBetween(checkIn, checkOut) : 0;
+  const earliest = entry && entry.checkIn < today ? entry.checkIn : today;
+  const latest = addDays(today, 730); // As far ahead as the API allows.
+  const datesOk = !!checkOut && checkIn >= earliest && checkOut > checkIn && checkOut <= latest;
   const started = kind === "own" && !!entry && entry.checkIn <= today;
 
   // Ask what's in the way a moment after the dates or rooms change, and again when this tab is looked at again.
@@ -80,9 +82,11 @@ function Fields({ homes, today, draft, entry, onDone, onLatest }: Props & { onLa
 
   async function run(what: Promise<Sent<EntryDetail>>, message: string) {
     setBusy(true);
+    onBusy(true);
     setFailed(null);
     const answer = await what;
     setBusy(false);
+    onBusy(false);
     if (answer.ok) return onDone(message);
     setAsking(null);
     if (answer.clashes) setClashes([]);
@@ -118,11 +122,11 @@ function Fields({ homes, today, draft, entry, onDone, onLatest }: Props & { onLa
           )}
           <div className="grid gap-1.5">
             <div className="grid grid-cols-2 gap-3">
-              <Field label={kind === "block" ? "First night" : "Arrives"}><input type="date" required min={entry && entry.checkIn < today ? entry.checkIn : today} value={checkIn} className={box}
-                onChange={(e) => { const next = e.target.value; set({ checkIn: next, ...(next && next >= checkOut && { checkOut: addDays(next, Math.max(1, nights)) }) }); }} /></Field>
-              <Field label={kind === "block" ? "Free again" : "Leaves"}><input type="date" required min={checkIn ? addDays(checkIn, 1) : today} value={checkOut} className={box} onChange={(e) => set({ checkOut: e.target.value })} /></Field>
+              <Field label={kind === "block" ? "First night" : "Arrives"}><input type="date" required min={earliest} max={addDays(latest, -1)} value={checkIn} className={box}
+                onChange={(e) => set(moveFirst(form, e.target.value, earliest))} /></Field>
+              <Field label={kind === "block" ? "Free again" : "Leaves"}><input type="date" required min={addDays(checkIn >= earliest ? checkIn : earliest, 1)} max={latest} value={checkOut} className={box} onChange={(e) => { const next = e.target.value; set({ checkOut: next, ...(next > checkIn && next <= latest && checkIn >= earliest && { nights: daysBetween(checkIn, next) }) }); }} /></Field>
             </div>
-            <p className="text-sm text-muted-foreground">{datesOk ? plural(nights, "night") : "The second date has to be after the first."}</p>
+            <p className="text-sm text-muted-foreground">{datesOk ? plural(form.nights, "night") : checkIn < earliest ? "Pick a first date from today on." : checkOut > latest ? "Pick dates within the next two years." : "The second date has to be after the first."}</p>
           </div>
           {!failed?.clashes && inTheWay.length > 0 && <Alert><p>Already taken on these nights:</p><Clashes slug={slug} clashes={inTheWay} /></Alert>}
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allowed, mayPass } from "../lib/changes.ts";
+import { allowed, mayPass, onThisComputer } from "../lib/changes.ts";
 
 const ask = (method: string, headers: Record<string, string>) => mayPass(new Headers(headers), method);
 const OWN = { host: "127.0.0.1:3200", origin: "http://127.0.0.1:3200", "content-type": "application/json" };
@@ -27,4 +27,9 @@ test("only the calendar's own routes are passed on", () => {
     .map(([method, ...path]) => allowed(method!, path)), Array(8).fill(true));
   assert.deepEqual([["GET", "bookings"], ["POST", "clashes"], ["DELETE", "entries", "OT-1"], ["POST", "entries", "OT-1", "other"], ["GET", "..", "account"], ["POST", "entries", "..", "release"], ["GET"]]
     .map(([method, ...path]) => allowed(method!, path)), Array(7).fill(false));
+});
+
+test("pages open only at this computer's own address", () => {
+  assert.deepEqual(["127.0.0.1:3200", "localhost:3200", "localhost"].map(onThisComputer), [true, true, true]);
+  assert.deepEqual(["evil.example", "evil.example:3200", "localhost.evil.example", "192.168.1.5:3200", "", null].map(onThisComputer), Array(6).fill(false));
 });

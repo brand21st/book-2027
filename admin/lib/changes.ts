@@ -1,9 +1,12 @@
 import type { Clash } from "../../api/src/types.ts";
 
+/** Whether a page was asked for by this computer's own name. A website that points its name here gets nothing. */
+export const onThisComputer = (host: string | null) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host ?? "");
+
 /** Whether a request to change something really comes from this panel, open on this computer. */
 export function mayPass(headers: Headers, method: string) {
   const host = headers.get("host") ?? "";
-  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return false;
+  if (!onThisComputer(host)) return false;
   return method === "GET" || (headers.get("origin") === `http://${host}` && (headers.get("content-type") ?? "").startsWith("application/json"));
 }
 

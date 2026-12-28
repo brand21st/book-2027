@@ -43,6 +43,8 @@ export class RoomsStore {
         SELECT b.id, r.id FROM app.bookings b JOIN app.rooms r ON r.stay_id = b.stay_id AND NOT r.archived
         WHERE b.stay_id = $1 AND b.whole_home AND ${takesNights("b")} AND b.check_out > $2::date
         ON CONFLICT (booking_id, room_id) DO NOTHING`, [stayId, today]);
+      // The last room is the home now, so whoever has it has the whole home.
+      if (wanted.length === 1) await t.query(`UPDATE app.bookings b SET whole_home = true WHERE b.stay_id = $1 AND NOT b.whole_home AND ${takesNights("b")} AND b.check_out > $2::date`, [stayId, today]);
       return (await this.read(t, slug)).home;
     });
   }

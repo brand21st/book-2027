@@ -15,7 +15,7 @@ const rowsOf = (home: HomeRooms): Row[] => home.rooms.map((r) => ({ key: r.id, i
 const icon = "size-11 rounded-full sm:size-9";
 
 /** The rooms in one home, saved all at once. */
-export default function RoomsForm({ slug, onDone }: { slug: string; onDone: (message?: string) => void }) {
+export default function RoomsForm({ slug, onDone, onBusy }: { slug: string; onDone: (message?: string) => void; onBusy: (busy: boolean) => void }) {
   const [home, setHome] = useState<HomeRooms | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [failed, setFailed] = useState<Extract<Sent<HomeRooms>, { ok: false }> | null>(null);
@@ -35,8 +35,10 @@ export default function RoomsForm({ slug, onDone }: { slug: string; onDone: (mes
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    onBusy(true);
     const answer = await send<HomeRooms>("PUT", `stays/${slug}/rooms`, { version: home!.version, rooms: rows.map(({ id, name, sleeps }) => ({ ...(id && { id }), name, sleeps: Number(sleeps) })) });
     setBusy(false);
+    onBusy(false);
     if (answer.ok) onDone("Rooms saved");
     else setFailed(answer);
   }

@@ -35,6 +35,8 @@ export default function Desk({ homes, today, entry, entryRef, children }: { home
   useFresh(picking || panel !== null || entry !== null);
   useEffect(() => { if (news) { const timer = setTimeout(() => setNews(""), 5000); return () => clearTimeout(timer); } }, [news]);
 
+  const saving = useRef(false); // The panel stays until it knows whether a change went through.
+  const setSaving = useCallback((busy: boolean) => { saving.current = busy; }, []);
   const opener = useRef<Element | null>(null);
   const closed = useRef(""); // The entry whose panel is closing.
   const start = useCallback((draft: Draft) => { opener.current = document.activeElement; setPanel({ draft }); }, []);
@@ -65,12 +67,12 @@ export default function Desk({ homes, today, entry, entryRef, children }: { home
   return (
     <Context value={desk}>
       {children}
-      <Sheet open={open} onOpenChange={(next) => { if (!next) close(); }}>
+      <Sheet open={open} onOpenChange={(next) => { if (!next && !saving.current) close(); }}>
         <SheetContent aria-describedby={undefined} className="gap-0 overflow-y-auto [&_[data-slot=sheet-close]]:size-9 [&_[data-slot=sheet-close]]:rounded-full data-[side=right]:w-full data-[side=right]:sm:max-w-md"
           onCloseAutoFocus={(e) => { e.preventDefault(); backTo()?.focus({ preventScroll: true }); }}>
-          {panel && "rooms" in panel ? <RoomsForm key={panel.rooms} slug={panel.rooms} onDone={close} />
-            : draft ? <EntryForm homes={homes} today={today} draft={draft} onDone={close} />
-            : entry?.ok ? <EntryForm key={entry.data.version} homes={homes} today={today} entry={entry.data} onDone={close} />
+          {panel && "rooms" in panel ? <RoomsForm key={panel.rooms} slug={panel.rooms} onDone={close} onBusy={setSaving} />
+            : draft ? <EntryForm homes={homes} today={today} draft={draft} onDone={close} onBusy={setSaving} />
+            : entry?.ok ? <EntryForm key={entry.data.version} homes={homes} today={today} entry={entry.data} onDone={close} onBusy={setSaving} />
             : entry && <div className="p-5"><SheetTitle className="mb-2 text-2xl font-normal">Can't show this</SheetTitle><p>{entry.error}</p></div>}
         </SheetContent>
       </Sheet>
