@@ -40,3 +40,9 @@ test("sample bookings fill each calendar once, and only calendars that are empty
   assert.equal((await app.inject("/api/listings/ghat-top-room")).json().booked.length, 3);
   assert.equal((await app.inject("/api/listings/saltline-house")).json().booked.length, 1);
 });
+
+test("the samples' history leaves nights that are already taken alone", async () => {
+  await app.db.query("INSERT INTO app.bookings (reference, stay_id, check_in, check_out, guests, status, is_demo) SELECT 'DEMO-1', id, '2026-12-01', '2026-12-28', 2, 'confirmed', true FROM app.stays WHERE slug = 'saltline-house'");
+  await importSamples(app.db, "2027-01-01");
+  assert.equal((await app.db.query("SELECT 1 FROM app.bookings WHERE reference = 'DEMO-1' AND status = 'confirmed'")).length, 1);
+});

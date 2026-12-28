@@ -48,7 +48,9 @@ export async function fillSampleBookings(db: Db, today: string) {
     SELECT b.reference, s.id, b.check_in, b.check_out, 2, b.status, true
     FROM jsonb_to_recordset($1::jsonb) AS b (slug text, reference text, check_in date, check_out date, status text)
     JOIN app.stays s ON s.slug = b.slug
-    ON CONFLICT DO NOTHING`, [JSON.stringify(history(stays.map((s) => s.slug), today))]);
+    WHERE NOT EXISTS (
+      SELECT 1 FROM app.bookings o WHERE o.stay_id = s.id AND app.takes_nights(o.status) AND o.check_in < b.check_out AND o.check_out > b.check_in)
+    ON CONFLICT (reference) DO NOTHING`, [JSON.stringify(history(stays.map((s) => s.slug), today))]);
 
   await db.query(`
     WITH priced AS (

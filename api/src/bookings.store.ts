@@ -66,9 +66,13 @@ export class BookingsStore {
 
   /** Only the guest who booked can cancel, and only before the first day. */
   async cancel(reference: string, userId: string, today: string) {
-    const rows = await this.db.query(`
-      UPDATE app.bookings SET status = 'cancelled', cancelled_at = now()
-      WHERE reference = $1 AND profile_id = $2 AND status = 'confirmed' AND check_in > $3::date RETURNING id`, [reference, userId, today]);
-    return rows.length === 1;
+    return this.db.tx(async (t) => {
+      // Like every change to a stay's nights, this waits for its turn.
+      await t.query("SELECT 1 FROM app.stays WHERE id = (SELECT stay_id FROM app.bookings WHERE reference = $1) FOR NO KEY UPDATE", [reference]);
+      const rows = await t.query(`
+        UPDATE app.bookings SET status = 'cancelled', cancelled_at = now()
+        WHERE reference = $1 AND profile_id = $2 AND status = 'confirmed' AND check_in > $3::date RETURNING id`, [reference, userId, today]);
+      return rows.length === 1;
+    });
   }
 }

@@ -65,7 +65,7 @@ Each has its test in the task named.
 ### Task 2: Rooms in the database
 
 **Files:**
-- Create: `supabase/migrations/20261229000002_rooms_and_holds.sql`, moved from [the tried SQL](2026-12-28-rooms-blocks-holds.sql)
+- Create: `supabase/migrations/20261229000002_rooms_and_holds.sql`, moved from the SQL tried while planning
 - Modify: `api/src/bookings.store.ts` (`cancel`), `api/src/samples/bookings.ts` (history insert), `api/test/live/double-booking.ts`
 - Test: `api/test/rooms-schema.test.ts`, `api/test/samples.test.ts`
 
