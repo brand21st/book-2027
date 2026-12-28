@@ -3,16 +3,8 @@ import { IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Mi
 import { IsIsoDate } from "./iso-date.js";
 import { BOOKING_STATES, LANDS, type BookingState, type Land } from "./types.js";
 
-export class ListingsQueryDto {
-  @IsOptional()
-  @IsIn(LANDS)
-  land?: Land;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  place?: string;
-
+/** The dates and party a guest is searching for. */
+export class TripQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -27,6 +19,17 @@ export class ListingsQueryDto {
   @IsOptional()
   @IsIsoDate()
   checkOut?: string;
+}
+
+export class ListingsQueryDto extends TripQueryDto {
+  @IsOptional()
+  @IsIn(LANDS)
+  land?: Land;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  place?: string;
 
   @IsOptional()
   @IsIn(["featured", "price-low", "price-high", "rating"])

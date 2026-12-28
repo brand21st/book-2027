@@ -40,6 +40,7 @@ export interface ListingCard extends Pick<Listing,
   reviewCount: number;
   cover: Photo;
   photos: Photo[];
+  offer: Offer;
 }
 
 /** A stay occupies the nights from checkIn up to, but not including, checkOut. */
@@ -64,6 +65,11 @@ export interface Quote extends DateRange {
   service: number;
   total: number;
 }
+
+export type Price = Omit<Quote, "checkIn" | "checkOut">;
+
+/** What a card shows: the searched nights, or the next free weekend. Without a free weekend, both dates are null. */
+export interface Offer extends Price { checkIn: string | null; checkOut: string | null }
 
 export interface Booking extends Quote {
   reference: string;

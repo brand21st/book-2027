@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Header from "@/components/Header";
 import Mark from "@/components/Mark";
+import Toast from "@/components/Toast";
 import { getPlaces, getSite, getUser } from "@/lib/api";
 import "./globals.css";
 
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </div>
         </footer>
+        <Toast />
       </body>
     </html>
   );

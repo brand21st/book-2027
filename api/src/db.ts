@@ -1,4 +1,5 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import pg from "pg";
 import { migrationFiles } from "./migrate.js";
@@ -11,12 +12,26 @@ export interface Db {
 }
 export interface LocalDb extends Db { clone(): Promise<LocalDb> }
 
+// Supabase signs its own certificate, so checking it needs Supabase's public CA certificate.
+const CA_FILE = fileURLToPath(new URL("../supabase-ca.crt", import.meta.url));
+
+/** Every connection to another computer is encrypted, and the server has to prove who it is. */
+function security(url: string) {
+  let parsed: URL;
+  // The original error would repeat the whole address, password included.
+  try { parsed = new URL(url); } catch { throw new Error("DATABASE_URL isn't a valid address. Special characters in the password must be URL-encoded."); }
+  if (["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname)) return false;
+  if (![null, "verify-full"].includes(parsed.searchParams.get("sslmode")))
+    throw new Error("Remove sslmode from DATABASE_URL. It would turn off the check that this is really your database.");
+  return existsSync(CA_FILE) ? { ca: readFileSync(CA_FILE, "utf8") } : true;
+}
+
 const NO_CLOSE = async () => {};
 
 /** Gives up on a query after timeout milliseconds, so a silent database can't leave guests waiting. */
 export function openPg(url: string, timeout = 10_000): Db {
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
-  const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5000, query_timeout: timeout, ssl: !local });
+  const ssl = security(url);
+  const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5000, query_timeout: timeout, ssl });
   // Without a listener, losing an idle connection would stop the whole API.
   pool.on("error", (error) => console.error("Lost an idle database connection:", error.message));
 

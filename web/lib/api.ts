@@ -23,7 +23,7 @@ export const getSite = cache(async (): Promise<SiteContent | null> => {
   const result = await get<SiteContent>("/site");
   return result.ok ? result.data : null;
 });
-export const getListing = (slug: string) => get<ListingDetail>(`/listings/${encodeURIComponent(slug)}`);
+export const getListing = (slug: string, trip = "") => get<ListingDetail>(`/listings/${encodeURIComponent(slug)}?${trip}`);
 
 /** Same as get, but passes the guest's cookies along so the API knows who is asking. */
 const getAsGuest = async <T>(path: string) => get<T>(path, { cookie: (await cookies()).toString() });

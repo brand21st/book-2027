@@ -32,7 +32,7 @@ export default function Gallery({ photos, name }: { photos: Photo[]; name: strin
         {shots.map((photo, i) => (
           <li key={photo.src}>
             <button type="button" aria-label={`Open photo ${i + 1} of ${shots.length}: ${photo.caption}`} onClick={(e) => open(i, e.currentTarget)}>
-              <StayPhoto photo={photo} sizes={i === 0 ? "(max-width: 760px) 100vw, 660px" : "(max-width: 760px) 100vw, 330px"} priority={i === 0} />
+              <StayPhoto photo={photo} sizes={i === 0 ? "(max-width: 760px) 100vw, 660px" : "(max-width: 760px) 100vw, 330px"} preload={i === 0} />
             </button>
           </li>
         ))}
