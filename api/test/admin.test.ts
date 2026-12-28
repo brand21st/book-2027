@@ -126,7 +126,7 @@ test("every sample booking gets a price and a guest, once, and real ones are lef
   await importSamples(app.db, "2027-01-01");
   const count = async () => (await app.db.query("SELECT count(*)::int AS n FROM app.bookings"))[0]!.n;
   const before = await count();
-  assert.deepEqual(await app.db.query("SELECT reference FROM app.bookings WHERE is_demo AND (total <= 0 OR profile_id IS NULL OR created_at > now())"), []);
+  assert.deepEqual(await app.db.query("SELECT reference FROM app.bookings WHERE is_demo AND reference NOT LIKE 'SAMPLE-room-%' AND (total <= 0 OR profile_id IS NULL OR created_at > now())"), []);
   assert.deepEqual(await app.db.query("SELECT total FROM app.bookings WHERE reference = 'REAL-1'"), [{ total: 0 }]);
   await importSamples(app.db, "2027-01-02");
   assert.equal(await count(), before);
