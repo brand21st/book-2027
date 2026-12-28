@@ -43,6 +43,17 @@ Maps on stay pages come from OpenStreetMap, centred on the town.
 
 ## Admin panel
 
-`admin` is the owner's panel, on http://127.0.0.1:3200. `npm run dev` starts it with the rest. Today, Bookings and Calendar are built so far; they only show, nothing can be changed yet.
+`admin` is the owner's panel, on http://127.0.0.1:3200. `npm run dev` starts it with the rest. Today, Bookings and Calendar are built so far. Bookings made by guests can only be looked at.
+
+**Calendar** shows a day, a week or a month, for all homes or one.
+
+- **Block** closes dates to guests, with a reason: repairs, own use, booked elsewhere or other.
+- **Hold** keeps dates for someone for 2 hours, 24 hours, 3 days or until a time you choose, and frees them by itself. It never runs past the first night's day. A hold can be turned into a booking; you take that payment yourself.
+- To pick dates, drag across free nights, or click the first and the last. "Block or hold" opens the same form.
+- Click a home's name to give it rooms. Each room can then be blocked or held alone. While any room is taken, guests can't book the whole home, which is all the site sells.
+
+The database refuses any night that's already taken, so two people can't get the same one. Guests only see that a night isn't available, never why.
+
+**Putting this on the real site:** run `supabase db push` first, then put the new code live. The earlier code still works on the new tables, but this code doesn't work on the old ones.
 
 It has no login yet, so it works only on this computer: its API routes (`/api/admin/*`) refuse calls from other devices or passed on by the guest site, and don't exist when `NODE_ENV=production`. `npm start` leaves it out. "Open site" goes to `SITE_URL`, or http://localhost:3100.
