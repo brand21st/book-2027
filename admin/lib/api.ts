@@ -1,6 +1,6 @@
 import "server-only";
 import { address, type Query } from "@/lib/query";
-import type { AdminBookingDetail, AdminBookingPage, Calendar, Dashboard } from "../../api/src/types.ts";
+import type { AdminBookingDetail, AdminBookingPage, Calendar, Dashboard, Day, EntryDetail } from "../../api/src/types.ts";
 
 const base = process.env.API_URL ?? "http://127.0.0.1:4100";
 
@@ -20,3 +20,5 @@ export const getDashboard = (days: number) => get<Dashboard>("dashboard", { days
 export const getCalendar = (query: Query) => get<Calendar>("calendar", query);
 export const getBookings = (query: Query) => get<AdminBookingPage>("bookings", query);
 export const getBooking = (reference: string) => get<AdminBookingDetail>(`bookings/${encodeURIComponent(reference)}`);
+export const getDay = (query: Query) => get<Day>("day", query);
+export const getEntry = (reference: string) => get<EntryDetail>(`entries/${encodeURIComponent(reference)}`);

@@ -41,3 +41,4 @@ export function shortName(name: string) {
 }
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const landNames: Record<Land, string> = { coast: "Coast", hills: "Hills", desert: "Desert", backwater: "Backwaters", forest: "Forest", city: "Old city" };
+export const shortDate = (iso: string) => date(iso, { day: "numeric", month: "short" });
