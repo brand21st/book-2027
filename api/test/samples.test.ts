@@ -66,6 +66,16 @@ test("six sample homes get rooms, with dates closed and held in them, once", asy
   assert.deepEqual(await counts(), before);
 });
 
+test("a sample booking of the owner's keeps its name and a total of nothing", async () => {
+  await importSamples(app.db, "2027-01-01");
+  const own = () => app.db.query("SELECT reference, contact_name, profile_id, guests, total FROM app.bookings WHERE is_demo AND made_by_owner AND status = 'confirmed' ORDER BY reference");
+  await app.db.query("UPDATE app.bookings SET total = 0 WHERE is_demo AND made_by_owner AND status = 'confirmed'");
+  const before = await own();
+  assert.equal(before.length, 2);
+  await importSamples(app.db, "2027-01-01");
+  assert.deepEqual(await own(), before);
+});
+
 test("a home with a real booking gets no sample rooms or dates", async () => {
   await app.db.query("INSERT INTO app.bookings (reference, stay_id, check_in, check_out, guests, status) SELECT 'REAL-1', id, '2027-05-01', '2027-05-02', 1, 'confirmed' FROM app.stays WHERE slug = 'saltline-house'");
   await importSamples(app.db, "2027-01-01");

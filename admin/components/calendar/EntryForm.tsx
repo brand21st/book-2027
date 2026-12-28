@@ -8,7 +8,7 @@ import { Alert, box, Choices, Field } from "@/components/calendar/fields";
 import { LOOKS } from "@/components/calendar/looks";
 import { Button } from "@/components/ui/button";
 import { SheetTitle } from "@/components/ui/sheet";
-import { endText, indiaTime, moveFirst, REASONS } from "@/lib/calendar";
+import { endText, indiaTime, lockedNote, moveFirst, REASONS } from "@/lib/calendar";
 import { send, type Sent } from "@/lib/changes";
 import { addDays, dates, daysBetween, plural, rupees } from "@/lib/format";
 import { address } from "@/lib/query";
@@ -106,10 +106,10 @@ function Fields({ homes, today, draft, entry, onDone, onBusy, onLatest }: Props 
     <form onSubmit={save} className="flex min-h-full flex-col">
       <header className="border-b px-5 pt-4 pb-3 pr-14">
         <SheetTitle className="text-2xl font-normal">{entry ? entry.stay : "Block or hold dates"}</SheetTitle>
-        {entry && <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><span className={cn("h-3 w-5 rounded", LOOKS[entry.state].look || "bg-muted")} />{kind === "own" ? `Booked by you, ${LOOKS[entry.state].label.toLowerCase()}` : LOOKS[entry.state].label}{entry.until && !locked && `, until ${endText(entry.until)}`}</p>}
+        {entry && <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><span className={cn("h-3 w-5 rounded", LOOKS[entry.state].look || "bg-muted")} />{kind === "own" ? `Booked by you, ${LOOKS[entry.state].label.toLowerCase()}` : kind === "block" && entry.state === "cancelled" ? "Released" : LOOKS[entry.state].label}{entry.until && !locked && `, until ${endText(entry.until)}`}</p>}
       </header>
       <div className="grid gap-5 px-5 py-4">
-        {locked && <p className="rounded-xl bg-muted p-3 text-sm">{kind === "hold" ? "This hold has ended, so it can only be read." : entry.state === "cancelled" ? "This booking was cancelled, so it can only be read." : "These dates are over, so they can only be read."}</p>}
+        {locked && <p className="rounded-xl bg-muted p-3 text-sm">{lockedNote(entry)}</p>}
         {!entry && <Choices label="What to do" options={[["block", "Block"], ["hold", "Hold for someone"]]} chosen={(k) => kind === k} onChoose={(k) => set({ kind: k })} />}
         <fieldset disabled={locked || busy} hidden={asking === "confirm"} className="grid min-w-0 gap-5 [&[hidden]]:hidden">
           {!entry && <Field label="Home"><select value={slug} onChange={(e) => set({ slug: e.target.value, rooms: null })} className={box}>{homes.map((h) => <option key={h.slug} value={h.slug}>{h.name}</option>)}</select></Field>}

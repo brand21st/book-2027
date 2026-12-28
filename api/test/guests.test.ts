@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
+import type { Db } from "../src/db.js";
 import { bestDiscount, tierFor, type OpenDiscount } from "../src/discounts.js";
+import { GuestsStore } from "../src/guests.store.js";
 import { importSamples } from "../src/samples/import.js";
 import type { AdminGuestDetail, AdminGuestPage, Loyalty, Quote, SavedLoyalty } from "../src/types.js";
 import { startApp, type Cookies, type TestApp } from "./helpers.js";
@@ -60,6 +62,25 @@ test("bookings the owner made join the account, or each other, by phone number",
   assert.ok(!guests.some((g) => /9000011111/.test(g.key)), "the address never holds the number");
   assert.deepEqual((await open(guests[1]!.key)).history.map((b) => [b.reference, b.state]), [["OWN-3", "upcoming"], ["OWN-2", "past"]]);
   assert.equal((await post(`guests/${guests[1]!.key}/discounts`, { kind: "percent", value: 10 })).statusCode, 400);
+});
+
+test("a guest's stays are counted without reading everyone's bookings", async () => {
+  await app.signUp(EMAIL);
+  await app.db.query("UPDATE app.profiles SET phone = '+91 98470 12345'");
+  await stayed(2);
+  await add("OWN-1", "2026-12-20", "2026-12-22", { name: "T. Guest", phone: "098470-12345" });
+  await app.db.query(`
+    INSERT INTO app.bookings (reference, stay_id, contact_name, contact_phone, made_by_owner, check_in, check_out, guests, status)
+    SELECT 'MANY-' || n, s.id, 'Someone', (9000000000 + n)::text, true, '2020-01-01'::date + n, '2020-01-02'::date + n, 1, 'confirmed' FROM app.stays s, generate_series(1, 1000) n WHERE s.slug = 'the-net-loft'`);
+  await app.db.query("ANALYZE app.bookings");
+  await app.db.query("ANALYZE app.profiles");
+  const asked: [string, unknown[] | undefined][] = [];
+  const watched: Db = { ...app.db, query: (sql, params) => { asked.push([sql, params]); return app.db.query(sql, params); } };
+  const [me] = await app.db.query<{ id: string }>("SELECT id FROM app.profiles WHERE email = $1", [EMAIL]);
+  assert.equal((await new GuestsStore(watched).standing(me!.id, "2027-01-01")).stays, 3);
+  const [sql, params] = asked.find(([text]) => text.includes("AS stays"))!;
+  const plan = (await app.db.query<{ "QUERY PLAN": string }>(`EXPLAIN ${sql}`, params)).map((r) => r["QUERY PLAN"]).join("\n");
+  assert.doesNotMatch(plan, /Seq Scan on bookings/, plan);
 });
 
 test("cancelled bookings, blocks and holds don't make someone a repeat guest", async () => {

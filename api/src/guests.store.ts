@@ -100,7 +100,12 @@ export class GuestsStore {
   /** What decides a signed-in guest's price: their completed stays, and one-off discounts they can still use. */
   async standing(profileId: string, today: string): Promise<{ stays: number; open: OpenDiscount[]; loyalty: Loyalty }> {
     const [[count], given, loyalty] = await Promise.all([
-      this.db.query<{ stays: number }>(`SELECT count(*)::int AS stays FROM app.booking_guests g JOIN app.bookings b ON b.id = g.booking_id WHERE g.profile_id = $2 AND ${DONE}`, [today, profileId]),
+      // The list of ids only narrows it down, so an index can be used. The view still decides whose booking it is.
+      this.db.query<{ stays: number }>(`
+        SELECT count(*)::int AS stays FROM app.booking_guests g JOIN app.bookings b ON b.id = g.booking_id
+        WHERE g.profile_id = $2 AND ${DONE} AND g.booking_id IN (
+          SELECT id FROM app.bookings WHERE profile_id = $2
+          UNION ALL SELECT o.id FROM app.profiles me JOIN app.bookings o ON o.profile_id IS NULL AND app.phone_key(o.contact_phone) = app.phone_key(me.phone) WHERE me.id = $2)`, [today, profileId]),
       this.given(today, profileId),
       this.site.loyalty(),
     ]);

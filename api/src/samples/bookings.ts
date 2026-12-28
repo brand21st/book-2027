@@ -62,7 +62,7 @@ export async function fillSampleBookings(db: Db, today: string) {
       JOIN app.stays s ON s.id = b.stay_id
       CROSS JOIN LATERAL (SELECT (hashtext(b.reference) & 65535) AS n) h
       JOIN app.profiles p ON p.email = 'guest-' || (1 + h.n % $1::int) || '@sample.invalid'
-      WHERE b.is_demo AND b.total = 0 AND b.status IN ('confirmed', 'cancelled')
+      WHERE b.is_demo AND NOT b.made_by_owner AND b.total = 0 AND b.status IN ('confirmed', 'cancelled')
     )
     UPDATE app.bookings b SET nightly = x.price, subtotal = x.subtotal, cleaning = x.cleaning, service = round(x.subtotal * $2::numeric / 100),
       total = x.subtotal + x.cleaning + round(x.subtotal * $2::numeric / 100), guests = x.guests, profile_id = coalesce(b.profile_id, x.profile_id),

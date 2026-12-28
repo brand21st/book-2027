@@ -64,6 +64,12 @@ export const roomNames = (rooms: Room[] | null) => rooms?.map((r) => r.name).joi
 /** Which panel opens it: guests' bookings can only be looked at. */
 export const opensWith = (e: Pick<CalendarEntry, "kind" | "reference">) => (e.kind === "guest" ? { booking: e.reference, entry: "" } : { entry: e.reference, booking: "" });
 
+/** Why an entry can't be changed. */
+export const lockedNote = ({ kind, state }: Pick<CalendarEntry, "kind" | "state">) =>
+  kind === "hold" ? "This hold has ended, so it can only be read."
+    : state !== "cancelled" ? "These dates are over, so they can only be read."
+    : kind === "block" ? "These dates were released, so they can only be read." : "This booking was cancelled, so it can only be read.";
+
 /** A date from the address, or nothing when it isn't a real one the calendar can show. */
 export function dateOf(value: string) {
   const at = /^20\d\d-\d\d-\d\d$/.test(value) ? Date.parse(value) : NaN;

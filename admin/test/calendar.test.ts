@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CalendarEntry, CalendarStay, Room } from "../../api/src/types.ts";
-import { dateOf, dateReady, endText, homeEntries, lanes, moveFirst, periodOf, pick, step, viewOf } from "../lib/calendar.ts";
+import { dateOf, dateReady, endText, homeEntries, lanes, lockedNote, moveFirst, periodOf, pick, step, viewOf } from "../lib/calendar.ts";
 
 const room = (id: string): Room => ({ id, name: `Room ${id}`, sleeps: 2 });
 const [a, b] = [room("a"), room("b")];
@@ -52,6 +52,13 @@ test("taken and past nights can't be picked", () => {
 test("a hold that ends at midnight ends with the day before", () => {
   assert.equal(endText("2027-01-04T00:00"), "end of 3 Jan");
   assert.equal(endText("2027-01-04T18:30"), "18:30, 4 Jan");
+});
+
+test("what can't be changed says why, in words that fit it", () => {
+  assert.equal(lockedNote({ kind: "block", state: "cancelled" }), "These dates were released, so they can only be read.");
+  assert.equal(lockedNote({ kind: "own", state: "cancelled" }), "This booking was cancelled, so it can only be read.");
+  assert.equal(lockedNote({ kind: "hold", state: "cancelled" }), "This hold has ended, so it can only be read.");
+  assert.equal(lockedNote({ kind: "block", state: "blocked" }), "These dates are over, so they can only be read.");
 });
 
 test("only real dates in the address count", () => {
