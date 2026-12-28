@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { nightsBetween } from "./dates.js";
 import { isDeadlock, isOverlap, type Db } from "./db.js";
+import { takesNights } from "./nights.js";
 import type { Booking, DateRange, MyBooking, Photo, Quote, User } from "./types.js";
 
 type MineRow = DateRange & Pick<MyBooking, "reference" | "guests" | "total"> & Omit<MyBooking["listing"], "cover"> & { cancelled: boolean; cover: Photo };
 
-const TAKEN = "status IN ('held', 'confirmed', 'blocked')";
 
 export class BookingsStore {
   constructor(private readonly db: Db) {}
@@ -30,14 +30,14 @@ export class BookingsStore {
 
   booked(stayId: string, from: string) {
     return this.db.query<DateRange>(`
-      SELECT check_in::text AS "checkIn", check_out::text AS "checkOut" FROM app.bookings
-      WHERE stay_id = $1 AND ${TAKEN} AND check_out > $2::date ORDER BY check_in`, [stayId, from]);
+      SELECT check_in::text AS "checkIn", check_out::text AS "checkOut" FROM app.bookings b
+      WHERE stay_id = $1 AND ${takesNights("b")} AND check_out > $2::date ORDER BY check_in`, [stayId, from]);
   }
 
   async busyStays(checkIn: string, checkOut: string) {
     const rows = await this.db.query<{ slug: string }>(`
       SELECT DISTINCT s.slug FROM app.bookings b JOIN app.stays s ON s.id = b.stay_id
-      WHERE b.${TAKEN} AND b.check_in < $2::date AND b.check_out > $1::date`, [checkIn, checkOut]);
+      WHERE ${takesNights("b")} AND b.check_in < $2::date AND b.check_out > $1::date`, [checkIn, checkOut]);
     return new Set(rows.map((r) => r.slug));
   }
 
@@ -45,7 +45,21 @@ export class BookingsStore {
   taken(from: string, to: string) {
     return this.db.query<DateRange & { slug: string }>(`
       SELECT s.slug, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut" FROM app.bookings b JOIN app.stays s ON s.id = b.stay_id
-      WHERE b.${TAKEN} AND b.check_in < $2::date AND b.check_out > $1::date`, [from, to]);
+      WHERE ${takesNights("b")} AND b.check_in < $2::date AND b.check_out > $1::date`, [from, to]);
+  }
+
+  /** Marks holds that have ended, and says how many. One stay at a time, waiting for its turn like any other change. */
+  async expireHolds() {
+    const finished = "status = 'held' AND held_until <= clock_timestamp()";
+    const stays = await this.db.query<{ id: string }>(`SELECT DISTINCT stay_id AS id FROM app.bookings WHERE ${finished}`);
+    let count = 0;
+    for (const { id } of stays) {
+      count += await this.db.tx(async (t) => {
+        await t.query("SELECT 1 FROM app.stays WHERE id = $1 FOR NO KEY UPDATE", [id]);
+        return (await t.query(`UPDATE app.bookings SET status = 'expired' WHERE stay_id = $1 AND ${finished} RETURNING id`, [id])).length;
+      });
+    }
+    return count;
   }
 
   /** A guest's own bookings, including ones at stays that have since been hidden. */

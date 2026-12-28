@@ -7,6 +7,7 @@ import { AdminStore } from "./admin.store.js";
 import { AuthGuard } from "./auth.guard.js";
 import { BookingsStore } from "./bookings.store.js";
 import type { Db } from "./db.js";
+import { HoldsTimer } from "./holds.timer.js";
 import { ListingsController } from "./listings.controller.js";
 import { ListingsService } from "./listings.service.js";
 import { SiteController } from "./site.controller.js";
@@ -36,6 +37,7 @@ export class AppModule {
         ListingsService,
         AccountsService,
         AuthGuard,
+        HoldsTimer,
       ],
     };
   }
