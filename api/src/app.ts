@@ -19,6 +19,7 @@ export async function createNestApp(
       db,
       today: options.today ?? todayInIndia,
       secure: options.secure ?? false,
+      admin: !options.secure,
     }),
     adapter,
     { logger: options.logger ? ["error", "warn", "log"] : false, abortOnError: false },

@@ -107,3 +107,99 @@ export interface SiteContent {
   contact: { email: string; phone: string };
 }
 export interface BookingSettings { servicePercent: number; maxNights: number }
+
+export const BOOKING_STATES = ["upcoming", "staying", "past", "cancelled", "held"] as const;
+export type BookingState = (typeof BOOKING_STATES)[number];
+
+/** One booking as the owner sees it. */
+export interface AdminBooking extends DateRange {
+  reference: string;
+  state: BookingState;
+  /** Null when the booking has no guest account. */
+  guest: string | null;
+  guests: number;
+  total: number;
+  slug: string;
+  stay: string;
+  place: string;
+  /** How to get there, not when: "20 min by car" from a station or airport. */
+  arrival: Listing["arrival"];
+  cover: Photo | null;
+}
+
+export interface AdminBookingPage {
+  bookings: AdminBooking[];
+  total: number;
+  page: number;
+  pages: number;
+  /** How many match the search and dates in each state, whichever state is picked. */
+  counts: Record<BookingState, number>;
+}
+
+export interface AdminBookingDetail extends AdminBooking {
+  email: string | null;
+  phone: string | null;
+  /** This guest's other bookings, cancelled ones included. */
+  otherBookings: number;
+  /** Date and time in India, as 2026-12-28T14:05. */
+  bookedAt: string;
+  cancelledAt: string | null;
+  nightly: number;
+  subtotal: number;
+  cleaning: number;
+  service: number;
+  isDemo: boolean;
+  /** Whether the stay's page can be opened on the guest site. */
+  live: boolean;
+}
+
+/** Something that takes up nights: a booking, or dates the owner has blocked. */
+export interface CalendarEntry extends DateRange {
+  reference: string;
+  state: BookingState | "blocked";
+  guest: string | null;
+}
+
+export interface CalendarStay {
+  slug: string;
+  name: string;
+  place: string;
+  /** Hidden stays aren't for sale, but may still have guests booked. */
+  hidden: boolean;
+  /** Nights in this period that nobody has. */
+  free: number;
+  entries: CalendarEntry[];
+}
+
+export interface Calendar {
+  today: string;
+  from: string;
+  days: number;
+  stays: CalendarStay[];
+  /** For each night, how many stays on sale are free. */
+  freeByNight: number[];
+}
+
+export interface LandNights { land: Land; nights: number; booked: number }
+/** month is YYYY-MM. value is what its bookings add up to, not money received. */
+export interface MonthValue { month: string; value: number; bookings: number }
+export interface DashboardStats {
+  arriving: number;
+  leaving: number;
+  /** People, not bookings. */
+  staying: number;
+  monthPercent: number;
+  rating: number | null;
+  reviews: number;
+}
+
+export interface Dashboard {
+  today: string;
+  days: number;
+  lands: LandNights[];
+  stats: DashboardStats;
+  staying: Pick<AdminBooking, "reference" | "guest" | "stay" | "guests">[];
+  months: MonthValue[];
+  latest: AdminBooking[];
+  next: AdminBooking | null;
+}

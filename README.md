@@ -1,12 +1,12 @@
 # Otla
 
-A demo stays-booking site: Next.js front end (`web`), NestJS API on Fastify with Postgres (`api`).
+A demo stays-booking site: Next.js front end (`web`), an owner's panel (`admin`), NestJS API on Fastify with Postgres (`api`).
 
 Needs Node 22.18 or newer.
 
 ```
 npm install
-npm run dev        # site on http://localhost:3100, API on http://127.0.0.1:4100
+npm run dev        # site on http://localhost:3100, admin on http://127.0.0.1:3200, API on http://127.0.0.1:4100
 npm test           # API and landing-row tests
 npm run typecheck
 npm run build && npm start
@@ -39,3 +39,9 @@ All homes, hosts and reviews are invented (`api/src/samples`). Photos are stock 
 
 Saved stays are kept in the browser, not in the guest's account.
 Maps on stay pages come from OpenStreetMap, centred on the town.
+
+## Admin panel
+
+`admin` is the owner's panel, on http://127.0.0.1:3200. `npm run dev` starts it with the rest. Today, Bookings and Calendar are built so far; they only show, nothing can be changed yet.
+
+It has no login yet, so it works only on this computer: its API routes (`/api/admin/*`) refuse calls from other devices or passed on by the guest site, and don't exist when `NODE_ENV=production`. `npm start` leaves it out. "Open site" goes to `SITE_URL`, or http://localhost:3100.

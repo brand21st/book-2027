@@ -1,7 +1,7 @@
 import { Type } from "class-transformer";
 import { IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { IsIsoDate } from "./iso-date.js";
-import { LANDS, type Land } from "./types.js";
+import { BOOKING_STATES, LANDS, type BookingState, type Land } from "./types.js";
 
 export class ListingsQueryDto {
   @IsOptional()
@@ -84,4 +84,53 @@ export class LogInDto {
   @IsString()
   @MaxLength(200)
   password!: string;
+}
+
+export class DashboardQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn([1, 7, 30])
+  days?: number;
+}
+
+export class CalendarQueryDto {
+  @IsOptional()
+  @IsIsoDate()
+  @Matches(/^20/, { message: "Pick a date between 2000 and 2099." })
+  from?: string;
+
+  @IsOptional()
+  @IsIn(LANDS)
+  land?: Land;
+}
+
+export class AdminBookingsQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(BOOKING_STATES)
+  state?: BookingState;
+
+  @IsOptional()
+  @IsIsoDate()
+  from?: string;
+
+  @IsOptional()
+  @IsIsoDate()
+  to?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100_000)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn([6, 20])
+  size?: number;
 }
