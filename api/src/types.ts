@@ -120,8 +120,14 @@ export type BookingState = (typeof BOOKING_STATES)[number];
 /** One booking as the owner sees it. */
 export interface AdminBooking extends DateRange {
   reference: string;
+  kind: EntryKind;
   state: BookingState;
-  /** Null when the booking has no guest account. */
+  /** A hold the owner ended, which counts as cancelled. */
+  released: boolean;
+  until: string | null;
+  /** Null for the whole home. */
+  rooms: Room[] | null;
+  /** Who booked, or who a hold is for. */
   guest: string | null;
   guests: number;
   total: number;
@@ -145,6 +151,7 @@ export interface AdminBookingPage {
 export interface AdminBookingDetail extends AdminBooking {
   email: string | null;
   phone: string | null;
+  note: string | null;
   /** This guest's other bookings, cancelled ones included. */
   otherBookings: number;
   /** Date and time in India, as 2026-12-28T14:05. */
@@ -213,8 +220,12 @@ export interface CalendarStay {
   place: string;
   /** Hidden stays aren't for sale, but may still have guests booked. */
   hidden: boolean;
-  /** Nights in this period that nobody has. */
+  /** Nights in this period when the whole home is free. */
   free: number;
+  /** Empty for a home that's only rented whole. */
+  rooms: Room[];
+  /** For each night, how many of those rooms are free. */
+  roomsFree: number[];
   entries: CalendarEntry[];
 }
 
@@ -223,10 +234,28 @@ export interface Calendar {
   from: string;
   days: number;
   stays: CalendarStay[];
-  /** For each night, how many stays on sale are free. */
+  /** For each night, how many homes on sale are completely free. */
   freeByNight: number[];
 }
 
+export type DayEntry = CalendarEntry & { slug: string; stay: string };
+export interface Day {
+  today: string;
+  date: string;
+  arriving: DayEntry[];
+  leaving: DayEntry[];
+  /** There the night before and the night after. */
+  staying: DayEntry[];
+  blocked: DayEntry[];
+  held: DayEntry[];
+  /** Holds that run out this day, for whatever nights. */
+  holdsEnding: DayEntry[];
+  freeHomes: { slug: string; name: string; place: string }[];
+  /** Homes with some rooms free that night, but not all. */
+  freeRooms: { slug: string; name: string; rooms: Room[] }[];
+}
+
+/** Counted per room at homes that have rooms. */
 export interface LandNights { land: Land; nights: number; booked: number }
 /** month is YYYY-MM. value is what its bookings add up to, not money received. */
 export interface MonthValue { month: string; value: number; bookings: number }
@@ -244,6 +273,8 @@ export interface Dashboard {
   today: string;
   days: number;
   lands: LandNights[];
+  /** Whether any home on sale has rooms, which makes nights room nights. */
+  hasRooms: boolean;
   stats: DashboardStats;
   staying: Pick<AdminBooking, "reference" | "guest" | "stay" | "guests">[];
   months: MonthValue[];

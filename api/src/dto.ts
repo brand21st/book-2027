@@ -103,6 +103,30 @@ export class CalendarQueryDto {
   from?: string;
 
   @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  days?: number;
+
+  @IsOptional()
+  @IsIn(LANDS)
+  land?: Land;
+
+  /** Only this home. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  home?: string;
+}
+
+export class DayQueryDto {
+  @IsOptional()
+  @IsIsoDate()
+  @Matches(/^20/, { message: "Pick a date between 2000 and 2099." })
+  date?: string;
+
+  @IsOptional()
   @IsIn(LANDS)
   land?: Land;
 }

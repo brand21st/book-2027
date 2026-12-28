@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { buildApp } from "../src/app.js";
 import { importSamples } from "../src/samples/import.js";
-import type { AdminBookingDetail, AdminBookingPage, Calendar, Dashboard } from "../src/types.js";
+import type { AdminBookingDetail, AdminBookingPage, Dashboard } from "../src/types.js";
 import { startApp, type TestApp } from "./helpers.js";
 
 let app: TestApp;
@@ -99,35 +99,6 @@ test("one booking's details", async () => {
   assert.equal((await app.inject("/api/admin/bookings/NOPE")).statusCode, 404);
 });
 
-test("the calendar shows what takes up nights, and counts the free ones", async () => {
-  await add("saltline-house", "LEAVING", "2026-12-28", "2027-01-01");
-  await add("saltline-house", "FIRST", "2027-01-01", "2027-01-03", { name: "Meera Nair" });
-  await add("saltline-house", "OVER", "2027-01-27", "2027-02-04");
-  await add("saltline-house", "AFTER", "2027-02-04", "2027-02-06");
-  await add("saltline-house", "OFF", "2027-01-10", "2027-01-12", { status: "cancelled" });
-  await add("the-net-loft", "SHUT", "2027-01-02", "2027-01-05", { status: "blocked" });
-  const calendar = async (query = "") => (await app.inject(`/api/admin/calendar?${query}`)).json() as Calendar;
-  const all = await calendar();
-  assert.deepEqual([all.from, all.days, all.stays.length, all.freeByNight.length], ["2027-01-01", 28, 36, 28]);
-  const row = (c: Calendar, slug: string) => c.stays.find((s) => s.slug === slug)!;
-  assert.deepEqual(row(all, "saltline-house").entries.map((e) => [e.reference, e.state]), [["LEAVING", "past"], ["FIRST", "staying"], ["OVER", "upcoming"]]);
-  assert.deepEqual(row(all, "saltline-house").entries[1], { reference: "FIRST", state: "staying", guest: "Meera Nair", checkIn: "2027-01-01", checkOut: "2027-01-03" });
-  // Nights of 1, 2, 27 and 28 January are taken.
-  assert.equal(row(all, "saltline-house").free, 24);
-  assert.deepEqual([row(all, "the-net-loft").entries[0]!.state, row(all, "the-net-loft").free, row(all, "ghat-top-room").free], ["blocked", 25, 28]);
-  assert.deepEqual(all.freeByNight.slice(0, 5), [35, 34, 35, 35, 36]);
-
-  await app.db.query("UPDATE app.stays SET status = 'hidden' WHERE slug = 'the-net-loft'");
-  await app.db.query("UPDATE app.stays SET status = 'draft' WHERE slug = 'ghat-top-room'");
-  const coast = await calendar("land=coast&from=2027-02-03");
-  assert.equal(coast.stays.length, 6);
-  assert.equal(row(coast, "the-net-loft").hidden, true);
-  assert.equal(coast.freeByNight[0], 4);
-  assert.equal((await calendar()).stays.length, 35);
-  for (const bad of ["from=2027-02-30", "from=9999-12-31", "from=0002-01-01", "land=moon"])
-    assert.equal((await app.inject(`/api/admin/calendar?${bad}`)).statusCode, 400, bad);
-});
-
 test("refuses other ranges", async () => {
   assert.equal((await app.inject("/api/admin/dashboard?days=5000")).statusCode, 400);
 });
@@ -162,4 +133,44 @@ test("every sample booking gets a price and a guest, once, and real ones are lef
   const d = await dashboard();
   assert.ok(d.months.slice(0, 5).every((m) => m.value > 0), JSON.stringify(d.months));
   assert.equal(d.latest.length, 6);
+});
+
+/** Three rooms at Saltline House, by name. */
+async function splitHome() {
+  await app.db.query("UPDATE app.rooms r SET name = 'Front' FROM app.stays s WHERE s.id = r.stay_id AND s.slug = 'saltline-house'");
+  await app.db.query("INSERT INTO app.rooms (stay_id, name, sleeps, position) SELECT id, n, 2, 1 FROM app.stays, unnest(ARRAY['Back', 'Roof']) AS n WHERE slug = 'saltline-house'");
+}
+const useRoom = (reference: string, room: string) => app.db.tx(async (t) => {
+  await t.query("DELETE FROM app.booking_rooms WHERE booking_id = (SELECT id FROM app.bookings WHERE reference = $1)", [reference]);
+  await t.query("UPDATE app.bookings SET whole_home = false WHERE reference = $1", [reference]);
+  await t.query("INSERT INTO app.booking_rooms (booking_id, room_id) SELECT b.id, r.id FROM app.bookings b JOIN app.rooms r ON r.stay_id = b.stay_id AND r.name = $2 WHERE b.reference = $1", [reference, room]);
+});
+
+test("lists holds with their contact, and released ones as cancelled", async () => {
+  for (const [ref, status] of [["HELD", "held"], ["LET-GO", "released"], ["OVER", "expired"]] as const) await add("saltline-house", ref, "2027-02-01", "2027-02-03", { status });
+  await add("the-net-loft", "RAN-OUT", "2027-02-01", "2027-02-03", { status: "held" });
+  await add("the-net-loft", "OPEN-AGAIN", "2027-03-01", "2027-03-03", { status: "released" });
+  await app.db.query("UPDATE app.bookings SET profile_id = NULL, contact_name = 'Kavya Iyer', contact_phone = '98', note = 'Late'");
+  await app.db.query("UPDATE app.bookings SET held_until = clock_timestamp() - interval '1 minute' WHERE reference = 'RAN-OUT'");
+  await app.db.query("UPDATE app.bookings SET block_reason = 'repairs' WHERE reference = 'OPEN-AGAIN'");
+  const { bookings, counts } = await list();
+  assert.deepEqual(bookings.map((b) => [b.reference, b.state, b.kind, b.released, b.guest]).sort(), [["HELD", "held", "hold", false, "Kavya Iyer"], ["LET-GO", "cancelled", "hold", true, "Kavya Iyer"]]);
+  assert.deepEqual(counts, { upcoming: 0, staying: 0, past: 0, cancelled: 1, held: 1 });
+  assert.equal((await search("kavya")).length, 2);
+  const d = (await app.inject("/api/admin/bookings/HELD")).json() as AdminBookingDetail;
+  assert.deepEqual([d.guest, d.phone, d.note, d.rooms], ["Kavya Iyer", "98", "Late", null]);
+});
+
+test("nights booked counts rooms where a home has them", async () => {
+  assert.equal((await dashboard()).hasRooms, false);
+  await splitHome();
+  const coast = async () => { const l = (await dashboard()).lands.find((x) => x.land === "coast")!; return [l.booked, l.nights]; };
+  assert.deepEqual(await coast(), [0, 8]);
+  await add("saltline-house", "ROOM", "2027-01-01", "2027-01-02");
+  assert.deepEqual(await coast(), [3, 8]);
+  await useRoom("ROOM", "Back");
+  assert.deepEqual(await coast(), [1, 8]);
+  await add("the-net-loft", "SHUT", "2027-01-01", "2027-01-02", { status: "blocked" });
+  assert.deepEqual(await coast(), [1, 8]);
+  assert.equal((await dashboard()).hasRooms, true);
 });

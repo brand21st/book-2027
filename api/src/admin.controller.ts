@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Param, Query, UseGuards } from "@nestjs/common";
 import { AdminStore } from "./admin.store.js";
-import { AdminBookingsQueryDto, CalendarQueryDto, DashboardQueryDto } from "./dto.js";
+import { CalendarStore } from "./calendar.store.js";
+import { AdminBookingsQueryDto, CalendarQueryDto, DashboardQueryDto, DayQueryDto } from "./dto.js";
 import { HttpError } from "./errors.js";
 import { LocalOnlyGuard } from "./local-only.guard.js";
 import { TODAY } from "./tokens.js";
@@ -9,7 +10,7 @@ import { dtoPipe } from "./validation.js";
 @Controller("admin")
 @UseGuards(LocalOnlyGuard)
 export class AdminController {
-  constructor(@Inject(AdminStore) private readonly store: AdminStore, @Inject(TODAY) private readonly today: () => string) {}
+  constructor(@Inject(AdminStore) private readonly store: AdminStore, @Inject(CalendarStore) private readonly calendars: CalendarStore, @Inject(TODAY) private readonly today: () => string) {}
 
   @Get("dashboard")
   dashboard(@Query(dtoPipe(DashboardQueryDto)) { days = 1 }: DashboardQueryDto) {
@@ -17,8 +18,13 @@ export class AdminController {
   }
 
   @Get("calendar")
-  calendar(@Query(dtoPipe(CalendarQueryDto)) { from, land }: CalendarQueryDto) {
-    return this.store.calendar(this.today(), from ?? this.today(), land);
+  calendar(@Query(dtoPipe(CalendarQueryDto)) { from, days = 7, ...only }: CalendarQueryDto) {
+    return this.calendars.calendar(this.today(), from ?? this.today(), days, only);
+  }
+
+  @Get("day")
+  day(@Query(dtoPipe(DayQueryDto)) { date, land }: DayQueryDto) {
+    return this.calendars.day(this.today(), date ?? this.today(), land);
   }
 
   @Get("bookings")

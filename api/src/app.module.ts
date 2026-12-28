@@ -6,6 +6,7 @@ import { AdminController } from "./admin.controller.js";
 import { AdminStore } from "./admin.store.js";
 import { AuthGuard } from "./auth.guard.js";
 import { BookingsStore } from "./bookings.store.js";
+import { CalendarStore } from "./calendar.store.js";
 import { ChangesController } from "./changes.controller.js";
 import type { Db } from "./db.js";
 import { EntriesStore } from "./entries.store.js";
@@ -34,7 +35,7 @@ export class AppModule {
       controllers: [ListingsController, AccountsController, SiteController, ...(options.admin ? [AdminController, ChangesController] : [])],
       providers: [
         { provide: DB, useValue: options.db },
-        ...[StaysStore, BookingsStore, AccountsStore, SiteStore, AdminStore, EntriesStore, RoomsStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
+        ...[StaysStore, BookingsStore, AccountsStore, SiteStore, AdminStore, CalendarStore, EntriesStore, RoomsStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
         { provide: TODAY, useValue: options.today },
         { provide: COOKIE_SECURE, useValue: options.secure },
         ListingsService,

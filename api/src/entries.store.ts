@@ -3,7 +3,7 @@ import { addDays, endOfHold, nightsBetween } from "./dates.js";
 import { isDeadlock, isOverlap, type Db } from "./db.js";
 import { GUESTS, TOTAL, type BlockDto, type ClashesQueryDto, type ConfirmDto, type EditEntryDto, type HoldDto } from "./dto.js";
 import { HttpError } from "./errors.js";
-import { CLASH, indiaTime, KIND, ROOMS, STATE, takesNights, WHO } from "./nights.js";
+import { CLASH, ENTRY, takesNights } from "./nights.js";
 import { SiteStore } from "./site.store.js";
 import type { Clash, DateRange, EntryDetail, EntryKind } from "./types.js";
 
@@ -164,8 +164,7 @@ export class EntriesStore {
 
   private async find(db: Db, today: string, reference: string): Promise<EntryDetail | undefined> {
     const [entry] = await db.query<EntryDetail>(`
-      SELECT b.reference, ${KIND} AS kind, ${STATE} AS state, ${WHO} AS guest, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", ${ROOMS} AS rooms,
-        ${indiaTime("b.held_until")} AS until, b.block_reason AS reason, s.slug, s.name AS stay, extract(epoch FROM b.updated_at)::text AS version,
+      SELECT ${ENTRY}, s.slug, s.name AS stay, extract(epoch FROM b.updated_at)::text AS version,
         coalesce(p.phone, b.contact_phone) AS phone, b.note, b.guests, b.total,
         CASE WHEN b.whole_home THEN s.price * (b.check_out - b.check_in) + s.cleaning END AS "usualTotal",
         ${takesNights("b")} AND b.check_out > $1::date AS changeable

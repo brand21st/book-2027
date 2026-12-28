@@ -18,3 +18,6 @@ export const ROOMS = `CASE WHEN b.whole_home THEN NULL ELSE (
 export const indiaTime = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD"T"HH24:MI')`;
 /** A Clash. */
 export const CLASH = `b.reference, ${KIND} AS kind, ${WHO} AS guest, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", ${ROOMS} AS rooms, b.block_reason AS reason`;
+/** A CalendarEntry. Takes today's date as $1. */
+export const ENTRY = `b.reference, ${KIND} AS kind, ${STATE} AS state, ${WHO} AS guest, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", ${ROOMS} AS rooms,
+  ${indiaTime("b.held_until")} AS until, b.block_reason AS reason`;
