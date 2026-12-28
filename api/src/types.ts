@@ -1,0 +1,89 @@
+export const LANDS = ["coast", "hills", "desert", "backwater", "forest", "city"] as const;
+export type Land = (typeof LANDS)[number];
+
+export interface Review { name: string; month: string; stars: number; text: string }
+
+export interface Photo {
+  src: string;
+  alt: string;
+  caption: string;
+}
+
+export interface Listing {
+  slug: string;
+  name: string;
+  place: string;
+  state: string;
+  land: Land;
+  kind: string;
+  /** Whole rupees per night. */
+  price: number;
+  cleaning: number;
+  guests: number;
+  bedrooms: number;
+  beds: number;
+  baths: number;
+  arrival: { from: string; time: string };
+  summary: string;
+  about: string[];
+  amenities: string[];
+  rules: string[];
+  host: { name: string; since: number; note: string };
+  reviews: Review[];
+  photos: Photo[];
+}
+
+export interface ListingCard extends Pick<Listing,
+  "slug" | "name" | "place" | "state" | "land" | "kind" | "price" | "guests" | "bedrooms" | "arrival"> {
+  rating: number;
+  reviewCount: number;
+  cover: Photo;
+  photos: Photo[];
+}
+
+/** A stay occupies the nights from checkIn up to, but not including, checkOut. */
+export interface DateRange { checkIn: string; checkOut: string }
+
+export interface ListingDetail extends Listing {
+  rating: number;
+  reviewCount: number;
+  today: string;
+  booked: DateRange[];
+  similar: ListingCard[];
+}
+
+export interface Quote extends DateRange {
+  nights: number;
+  nightly: number;
+  subtotal: number;
+  cleaning: number;
+  service: number;
+  total: number;
+}
+
+export interface Booking extends Quote {
+  reference: string;
+  listing: string;
+  guests: number;
+  name: string;
+}
+
+export interface User { id: number; name: string; email: string }
+
+export interface MyBooking extends DateRange {
+  reference: string;
+  listing: Pick<Listing, "slug" | "name" | "place" | "state" | "land" | "kind"> & { cover: Photo };
+  guests: number;
+  nights: number;
+  total: number;
+  status: "upcoming" | "current" | "past" | "cancelled";
+}
+
+export interface ListingsResponse {
+  today: string;
+  listings: ListingCard[];
+}
+export interface PlacesResponse {
+  places: string[];
+  lands: Record<Land, number>;
+}
