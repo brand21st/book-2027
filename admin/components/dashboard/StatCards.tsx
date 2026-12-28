@@ -4,11 +4,11 @@ import { Card } from "@/components/ui/card";
 import { longMonth, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export default function StatCards({ stats, today, className }: { stats: DashboardStats; today: string; className?: string }) {
+export default function StatCards({ stats, today, hasRooms, className }: { stats: DashboardStats; today: string; hasRooms: boolean; className?: string }) {
   const cards: [LucideIcon, string | number, string, string][] = [
     [DoorOpen, stats.arriving, "Arriving today", `${stats.leaving} leaving`],
     [BedDouble, stats.staying, "Guests staying", "tonight"],
-    [Percent, `${stats.monthPercent}%`, "Nights booked", `in ${longMonth(today.slice(0, 7)).split(" ")[0]}`],
+    [Percent, `${stats.monthPercent}%`, hasRooms ? "Room nights booked" : "Nights booked", `in ${longMonth(today.slice(0, 7)).split(" ")[0]}`],
     [Star, stats.rating?.toFixed(1) ?? "New", "Guest rating", plural(stats.reviews, "review")],
   ];
   return (

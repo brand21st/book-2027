@@ -4,6 +4,7 @@ import type { AdminBooking } from "../../../api/src/types.ts";
 import State from "@/components/bookings/State";
 import Person from "@/components/dashboard/Person";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { roomNames } from "@/lib/calendar";
 import { dates, rupees } from "@/lib/format";
 
 /** The whole row opens the booking. */
@@ -27,15 +28,15 @@ export default function BookingRows({ rows, hrefFor }: { rows: AdminBooking[]; h
                     className="block truncate font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
                     {b.stay}<span className="sr-only">, {b.guest ?? "no guest"}, open booking</span>
                   </Link>
-                  <span className="block truncate text-xs text-muted-foreground"><span className="md:hidden">{dates(b)}</span><span className="hidden md:inline">{b.place}</span></span>
+                  <span className="block truncate text-xs text-muted-foreground"><span className="md:hidden">{dates(b)}</span><span className="hidden md:inline">{b.rooms ? roomNames(b.rooms) : b.place}</span></span>
                 </span>
               </span>
             </TableCell>
             <TableCell className="hidden sm:table-cell"><span className="inline-flex rounded-full border py-0.5 pr-2.5 pl-1"><Person name={b.guest} /></span></TableCell>
             <TableCell className="hidden text-muted-foreground md:table-cell">{dates(b)}</TableCell>
-            <TableCell className="hidden text-right tabular-nums lg:table-cell">{b.guests}</TableCell>
-            <TableCell className="text-right tabular-nums">{rupees(b.total)}<span className="mt-0.5 block sm:hidden"><State of={b.state} /></span></TableCell>
-            <TableCell className="hidden sm:table-cell"><State of={b.state} /></TableCell>
+            <TableCell className="hidden text-right tabular-nums lg:table-cell">{b.kind !== "hold" && b.guests}</TableCell>
+            <TableCell className="text-right tabular-nums">{b.kind !== "hold" && rupees(b.total)}<span className="mt-0.5 block sm:hidden"><State of={b.state} released={b.released} /></span></TableCell>
+            <TableCell className="hidden sm:table-cell"><State of={b.state} released={b.released} /></TableCell>
           </TableRow>
         ))}
       </TableBody>

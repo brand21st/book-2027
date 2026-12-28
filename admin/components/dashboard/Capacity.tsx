@@ -7,9 +7,9 @@ import { landNames, plural } from "@/lib/format";
 
 const SHOWN = 4;
 
-export default function Capacity({ lands, staying, stats, days, className }: Pick<Dashboard, "lands" | "staying" | "stats" | "days"> & { className?: string }) {
+export default function Capacity({ lands, staying, stats, days, hasRooms, className }: Pick<Dashboard, "lands" | "staying" | "stats" | "days" | "hasRooms"> & { className?: string }) {
   return (
-    <Panel title="Nights booked" className={className} aside={<RangePicker days={days} />}>
+    <Panel title={hasRooms ? "Room nights booked" : "Nights booked"} className={className} aside={<RangePicker days={days} />}>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
         {staying.slice(0, SHOWN).map((s) => (
           <span key={s.reference} className="inline-flex items-center gap-2 rounded-full border py-0.5 pr-2.5 pl-1" title={s.stay}>

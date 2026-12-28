@@ -9,6 +9,6 @@ export const STATES: Record<BookingState, { label: string; look: string }> = {
   held: { label: "Held", look: "bg-[#fdf3d3] text-[#7a5600] dark:bg-[#3d3216] dark:text-[#ecd08a]" },
 };
 
-export default function State({ of }: { of: BookingState }) {
-  return <Badge className={STATES[of].look}>{STATES[of].label}</Badge>;
+export default function State({ of, released }: { of: BookingState; released?: boolean }) {
+  return <Badge className={STATES[of].look}>{released ? "Released" : STATES[of].label}</Badge>;
 }

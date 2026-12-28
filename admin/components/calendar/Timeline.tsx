@@ -25,13 +25,13 @@ function placeOf({ checkIn, checkOut }: DateRange, from: string, days: number) {
   };
 }
 
-function Bar({ entry: e, from, days, href }: { entry: CalendarEntry; from: string; days: number; href: string }) {
+function Bar({ entry: e, from, days, href, slim }: { entry: CalendarEntry; from: string; days: number; href: string; slim: boolean }) {
   const { length, style, round } = placeOf(e, from, days);
   const title = e.kind === "block" ? entryTitle(e) : shortName(entryTitle(e));
   return (
     <li>
       <Link href={href} scroll={false} prefetch={false} draggable={false} data-booking={e.reference} title={about(e)} aria-label={about(e)} style={style}
-        className={cn("absolute inset-y-1.5 z-1 flex flex-col justify-center overflow-hidden px-2 text-xs leading-tight font-semibold outline-none transition-[filter] hover:brightness-95 focus-visible:z-2 focus-visible:ring-2 focus-visible:ring-foreground dark:hover:brightness-110", round, LOOKS[e.state].look)}>
+        className={cn("absolute inset-y-1.5 z-1 flex overflow-hidden px-2", slim ? "items-center gap-1.5" : "flex-col justify-center", "text-xs leading-tight font-semibold outline-none transition-[filter] hover:brightness-95 focus-visible:z-2 focus-visible:ring-2 focus-visible:ring-foreground dark:hover:brightness-110", round, LOOKS[e.state].look)}>
         {length > 0.6 && <span className="truncate">{title}</span>}
         {length > 0.6 && days <= 7 && e.until && <span className="truncate font-normal">Until {endText(e.until)}</span>}
       </Link>
@@ -66,7 +66,7 @@ const Lane = memo(function Lane({ stay, room, entries, nights, today, activeNigh
       </div>
       {picked && <span aria-hidden="true" style={picked.style} className="pointer-events-none absolute inset-y-1 z-1 rounded-lg border-2 border-primary bg-primary/20 dark:border-ring" />}
       <ul aria-label={`Taken at ${name}`}>
-        {bars.map((e) => <Bar key={e.reference} entry={e} from={nights[0]!} days={days} href={address("/calendar", { ...query, ...opensWith(e) })} />)}
+        {bars.map((e) => <Bar key={e.reference} entry={e} from={nights[0]!} days={days} href={address("/calendar", { ...query, ...opensWith(e) })} slim={!!room} />)}
       </ul>
     </div>
   );

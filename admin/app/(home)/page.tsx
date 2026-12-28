@@ -34,7 +34,7 @@ export default async function Today({ searchParams }: { searchParams: PageQuery 
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <Capacity className="xl:col-span-12" {...dashboard.data} />
-          <StatCards className="xl:col-span-4" today={dashboard.data.today} stats={dashboard.data.stats} />
+          <StatCards className="xl:col-span-4" today={dashboard.data.today} stats={dashboard.data.stats} hasRooms={dashboard.data.hasRooms} />
           <MonthlyValue className="xl:col-span-8" months={dashboard.data.months} current={dashboard.data.today.slice(0, 7)} />
           <Panel className="xl:col-span-9" title={q ? `Bookings matching "${q}"` : "Latest bookings"} note={found?.ok && found.data.total > rows.length ? `The newest ${rows.length} of ${plural(found.data.total, "booking")}` : undefined}
             aside={<Button asChild variant="ghost" className="h-11 sm:h-8"><Link href={address("/bookings", { q })}>See all</Link></Button>}>
