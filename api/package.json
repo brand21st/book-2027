@@ -7,7 +7,9 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "test": "tsx --tsconfig tsconfig.json --test \"test/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p tsconfig.build.json"
+    "typecheck": "tsc --noEmit -p tsconfig.build.json",
+    "import-samples": "tsx --tsconfig tsconfig.json src/import-samples.ts",
+    "test:live": "tsx --tsconfig tsconfig.json test/live/double-booking.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",

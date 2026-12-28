@@ -8,6 +8,7 @@ Needs Node 22.18 or newer.
 npm install
 npm run dev        # site on http://localhost:3100, API on http://127.0.0.1:4100
 npm test           # API and landing-row tests
+npm run test:live -w api   # simultaneous bookings against the database in api/.env
 npm run typecheck
 npm run build && npm start
 ```
@@ -33,7 +34,7 @@ In production, serve the site over HTTPS and run the API with `NODE_ENV=producti
 The tables are defined in `supabase/migrations`. Only the API reads and writes them.
 
 - **While developing**, leave `DATABASE_URL` empty. The API then runs its own Postgres in `api/data/pg` and fills it with sample stays and bookings. To start again, stop the API and delete that folder. Only one API can use the folder at a time; give a second one its own with `LOCAL_DB`.
-- **For the real site**, put the Supabase connection string in `api/.env` (see `api/.env.example`). With `NODE_ENV=production` the API won't start without it.
+- **For the real site**, put the Supabase connection string in `api/.env` and Supabase's certificate in `api/supabase-ca.crt` (see `api/.env.example`). `supabase db push` creates the tables, and `npm run import-samples -w api` adds the sample stays. With `NODE_ENV=production` the API won't start without it.
 
 All homes, hosts and reviews are invented (`api/src/samples`). Photos are stock pictures loaded from Unsplash and Pexels, listed in `api/src/samples/photos.ts`; outdoor ones show the area, not the home.
 

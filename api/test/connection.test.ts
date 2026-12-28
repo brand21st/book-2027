@@ -86,3 +86,14 @@ test("a booking that may or may not have been saved sends the guest to My bookin
   assert.deepEqual([res.statusCode, res.json().error], [503, "We couldn't confirm that booking. Please check My bookings before you try again."]);
   await app.close();
 });
+
+test("an address that would turn off the security check is refused, except on this computer", async () => {
+  for (const mode of ["disable", "no-verify", "allow", "prefer", "require", "verify-ca"])
+    assert.throws(() => openPg(`postgresql://u:p@db.example.com:5432/x?sslmode=${mode}`), /sslmode/, mode);
+  for (const url of ["postgresql://u:p@db.example.com:5432/x", "postgresql://u:p@db.example.com:5432/x?sslmode=verify-full", "postgresql://u:p@127.0.0.1:5432/x?sslmode=disable"])
+    await openPg(url).close();
+});
+
+test("a problem with the address never repeats the password", () => {
+  assert.throws(() => openPg("postgresql://u:s3cret#@db.example.com/x"), (error: Error) => /DATABASE_URL/.test(error.message) && !/s3cret/.test(error.message + String(error.cause)));
+});
