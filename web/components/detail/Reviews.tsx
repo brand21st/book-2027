@@ -2,8 +2,8 @@ import type { Review } from "../../../api/src/types.ts";
 import { plural } from "@/lib/format";
 import Icon from "../Icon";
 
-export default function Reviews({ rating, reviews, loved }: { rating: number; reviews: Review[]; loved: boolean }) {
-  if (!reviews.length) return <><h2>Reviews</h2><p>No reviews yet.</p></>;
+export default function Reviews({ rating, reviews, loved }: { rating: number | null; reviews: Review[]; loved: boolean }) {
+  if (rating === null) return <><h2>Reviews</h2><p>No reviews yet.</p></>;
   return (
     <>
       <div className="d-score">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ListingCard } from "../../api/src/types.ts";
-import { isLoved, nightsBetween, plural, rupees } from "@/lib/format";
+import { isLoved, nightsBetween, plural, ratingText, rupees } from "@/lib/format";
 import CardPhotos from "./CardPhotos";
 import Icon from "./Icon";
 import SaveButton from "./SaveButton";
@@ -17,7 +17,7 @@ export default function StayCard({ stay, query = "" }: { stay: ListingCard; quer
       <SaveButton slug={stay.slug} name={stay.name} />
       <h3><Link href={href}>{stay.name}</Link></h3>
       <p>{stay.kind} in {stay.place}</p>
-      <p>{rupees(stay.price * nights)} for {plural(nights, "night")} · <span className="rate"><Icon name="star" size={11} /><span className="hide">Rated </span>{stay.rating.toFixed(1)}</span></p>
+      <p>{rupees(stay.price * nights)} for {plural(nights, "night")} · <span className="rate"><Icon name="star" size={11} />{stay.rating !== null && <span className="hide">Rated </span>}{ratingText(stay.rating)}</span></p>
     </article>
   );
 }

@@ -5,7 +5,7 @@ import type { DateRange } from "../../api/src/types.ts";
 import { addDays, monthTitle, shortDate } from "@/lib/format";
 import Icon from "./Icon";
 
-interface Props { today: string; booked: DateRange[]; checkIn: string; checkOut: string; onChange: (checkIn: string, checkOut: string) => void; months?: 1 | 2 }
+interface Props { today: string; booked: DateRange[]; checkIn: string; checkOut: string; onChange: (checkIn: string, checkOut: string) => void; months?: 1 | 2; maxNights?: number }
 
 const MONTHS_AHEAD = 12;
 const monthAt = (today: string, offset: number) => {
@@ -14,14 +14,14 @@ const monthAt = (today: string, offset: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export default function Calendar({ today, booked, checkIn, checkOut, onChange, months = 1 }: Props) {
+export default function Calendar({ today, booked, checkIn, checkOut, onChange, months = 1, maxNights = 30 }: Props) {
   const startAt = checkIn ? (Number(checkIn.slice(0, 4)) - Number(today.slice(0, 4))) * 12 + Number(checkIn.slice(5, 7)) - Number(today.slice(5, 7)) : 0;
   const [offset, setOffset] = useState(Math.min(Math.max(startAt, 0), MONTHS_AHEAD));
 
   const nightFree = (d: string) => d >= today && !booked.some((b) => b.checkIn <= d && d < b.checkOut);
   const choosingEnd = !!checkIn && !checkOut;
   // You can leave on a morning when someone else arrives, so check-out only needs the nights before it.
-  const canEnd = (d: string) => choosingEnd && d > checkIn && d <= addDays(checkIn, 30) && !booked.some((b) => b.checkIn < d && b.checkOut > checkIn);
+  const canEnd = (d: string) => choosingEnd && d > checkIn && d <= addDays(checkIn, maxNights) && !booked.some((b) => b.checkIn < d && b.checkOut > checkIn);
 
   const pick = (d: string) => (canEnd(d) ? onChange(checkIn, d) : onChange(d, ""));
 

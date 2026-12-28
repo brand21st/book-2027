@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LANDS, type User } from "../../api/src/types.ts";
-import { landNames } from "@/lib/format";
+import { LANDS, type SiteContent, type User } from "../../api/src/types.ts";
 import Icon from "./Icon";
 import LogOut from "./LogOut";
 import Mark from "./Mark";
@@ -12,7 +11,7 @@ import Scene from "./Scene";
 import SearchBar from "./SearchBar";
 
 /** The landing page gets the full search and landscape tabs. Every other page gets a small search button. */
-export default function Header({ user, places, today }: { user: User | null; places: string[]; today: string }) {
+export default function Header({ tabs, user, places, today }: { tabs: SiteContent["tabs"]; user: User | null; places: string[]; today: string }) {
   const home = usePathname() === "/";
   const params = useSearchParams();
   const land = LANDS.find((l) => l === params.get("land"));
@@ -29,11 +28,11 @@ export default function Header({ user, places, today }: { user: User | null; pla
     <header className={home ? "top full" : "top"}>
       <div className="wrap top-in">
         <Link href="/" className="logo"><Mark />Otla</Link>
-        {home && (
+        {home && tabs.length > 0 && (
           <nav className="tabs" aria-label="Landscapes">
             <Link href={tab()} aria-current={land ? undefined : "page"}><i><Scene land="desert" seed={2} /></i>All</Link>
-            {LANDS.map((l, i) => (
-              <Link key={l} href={tab(l)} aria-current={l === land ? "page" : undefined}><i><Scene land={l} seed={i * 3 + 1} /></i>{landNames[l]}</Link>
+            {tabs.map(({ land: l, label }) => (
+              <Link key={l} href={tab(l)} aria-current={l === land ? "page" : undefined}><i><Scene land={l} seed={LANDS.indexOf(l) * 3 + 1} /></i>{label}</Link>
             ))}
           </nav>
         )}

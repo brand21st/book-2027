@@ -14,8 +14,7 @@ import SaveButton from "@/components/SaveButton";
 import StayCard from "@/components/StayCard";
 import StayPhoto from "@/components/StayPhoto";
 import { getListing, getUser } from "@/lib/api";
-import { addDays, isLoved, landNames, plural } from "@/lib/format";
-import { townCentre } from "@/lib/places";
+import { addDays, isLoved, landNames, plural, ratingText } from "@/lib/format";
 import "./detail.css";
 
 const load = cache(getListing);
@@ -38,7 +37,7 @@ export default async function StayPage({ params, searchParams }: Props) {
   const stay = result.data;
   const { checkIn, checkOut } = query;
   // Only carry dates over from the search if they're still bookable here.
-  const usable = isDate(checkIn) && isDate(checkOut) && checkIn >= stay.today && checkOut > checkIn && checkOut <= addDays(checkIn, 30)
+  const usable = isDate(checkIn) && isDate(checkOut) && checkIn >= stay.today && checkOut > checkIn && checkOut <= addDays(checkIn, stay.maxNights)
     && !stay.booked.some((b) => b.checkIn < checkOut && b.checkOut > checkIn);
   const guests = Math.min(Math.max(Math.trunc(Number(query.guests)) || 1, 1), stay.guests);
 
@@ -49,10 +48,9 @@ export default async function StayPage({ params, searchParams }: Props) {
   // Beds are shared out evenly, with any extra in the first rooms.
   const rooms = Array.from({ length: stay.bedrooms }, (_, i) => Math.floor(stay.beds / stay.bedrooms) + (i < stay.beds % stay.bedrooms ? 1 : 0));
   const bedroom = stay.photos.find((p) => /sleep|the bedroom/i.test(p.caption));
-  const centre = townCentre[stay.place];
 
   return (
-    <BookingProvider slug={stay.slug} price={stay.price} maxGuests={stay.guests} today={stay.today} booked={stay.booked} user={user}
+    <BookingProvider slug={stay.slug} price={stay.price} maxGuests={stay.guests} maxNights={stay.maxNights} today={stay.today} booked={stay.booked} user={user}
       initial={{ checkIn: usable ? checkIn : "", checkOut: usable ? checkOut : "", guests }}>
       <SectionNav />
       <div className="wrap stay d">
@@ -69,7 +67,7 @@ export default async function StayPage({ params, searchParams }: Props) {
                 <h2>{stay.kind} in {stay.place}, {stay.state}</h2>
                 <p>{[plural(stay.guests, "guest"), plural(stay.bedrooms, "bedroom"), plural(stay.beds, "bed"), plural(stay.baths, "bathroom")].join(" · ")}</p>
               </div>
-              {stay.reviewCount > 0 && (
+              {stay.rating !== null && (
                 <div className="d-band">
                   <p>{isLoved(stay) ? <><strong>Loved by guests</strong> Rated among the highest on Otla</> : <><strong>Guest rating</strong> From people who stayed here</>}</p>
                   <p><b>{stay.rating.toFixed(1)}</b><small>out of 5</small></p>
@@ -115,8 +113,7 @@ export default async function StayPage({ params, searchParams }: Props) {
         <section id="location">
           <h2>Where you'll be</h2>
           <p>{stay.place}, {stay.state}</p>
-          {centre && <AreaMap centre={centre} place={stay.place} />}
-          <p className="quiet">The map shows the area, not the exact house.</p>
+          {stay.map && <><AreaMap centre={[stay.map.lat, stay.map.lng]} place={stay.place} /><p className="quiet">The map shows the area, not the exact house.</p></>}
           <div className="d-boxes">
             <div><h3>Getting there</h3><p>{stay.arrival.from}</p><p className="quiet">{stay.arrival.time}</p></div>
             <div><h3>More nearby</h3><p><Link href={`/?${new URLSearchParams({ place: stay.state })}`}>All stays in {stay.state}</Link></p><p><Link href={`/?land=${stay.land}`}>More {landNames[stay.land].toLowerCase()} stays</Link></p></div>
@@ -130,7 +127,7 @@ export default async function StayPage({ params, searchParams }: Props) {
               <div><span className="face" aria-hidden="true">{host.name.slice(0, 1)}</span><strong>{host.name}</strong><small>Host</small></div>
               <dl>
                 <div><dt>Reviews</dt><dd>{stay.reviewCount}</dd></div>
-                <div><dt>Rating</dt><dd>{stay.rating.toFixed(1)}</dd></div>
+                <div><dt>Rating</dt><dd>{ratingText(stay.rating)}</dd></div>
                 <div><dt>Hosting since</dt><dd>{host.since}</dd></div>
               </dl>
             </div>

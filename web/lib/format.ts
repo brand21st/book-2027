@@ -19,4 +19,5 @@ export const nightsBetween = (from: string | null, to: string | null) => {
   const n = from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) : 0;
   return n > 0 ? n : 0;
 };
-export const isLoved = (stay: { rating: number; reviewCount: number }) => stay.rating >= 4.8 && stay.reviewCount > 1;
+export const isLoved = (stay: { rating: number | null; reviewCount: number }) => stay.rating !== null && stay.rating >= 4.8 && stay.reviewCount > 1;
+export const ratingText = (rating: number | null) => rating === null ? "New" : rating.toFixed(1);

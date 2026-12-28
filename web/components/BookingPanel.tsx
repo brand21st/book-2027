@@ -8,7 +8,7 @@ import { call } from "@/lib/call";
 import { nightsBetween, plural, rupees, shortDate } from "@/lib/format";
 import Calendar from "./Calendar";
 
-interface Props { slug: string; price: number; maxGuests: number; today: string; booked: DateRange[]; user: User | null; initial: { checkIn: string; checkOut: string; guests: number } }
+interface Props { slug: string; price: number; maxGuests: number; maxNights: number; today: string; booked: DateRange[]; user: User | null; initial: { checkIn: string; checkOut: string; guests: number } }
 
 /** One set of dates, guests and quote, shared by the calendar, the card and the phone bar. */
 function useBookingState({ initial, ...stay }: Props) {
@@ -70,16 +70,16 @@ export function BookingProvider({ children, ...props }: Props & { children: Reac
 }
 
 export function Availability({ place }: { place: string }) {
-  const { today, booked, checkIn, checkOut, change, done } = useBooking();
+  const { today, booked, maxNights, checkIn, checkOut, change, done } = useBooking();
   if (done) return <><h2>Your nights are held</h2><p>{shortDate(done.checkIn)} to {shortDate(done.checkOut)}</p></>;
   const nights = nightsBetween(checkIn, checkOut);
   return (
     <>
       <div>
         <h2>{nights ? `${plural(nights, "night")} in ${place}` : checkIn ? "Choose the day you leave" : "Choose your dates"}</h2>
-        <p className="quiet">{nights ? `${shortDate(checkIn)} to ${shortDate(checkOut)}` : "Crossed-out nights are taken. Stays can be up to 30 nights."}</p>
+        <p className="quiet">{nights ? `${shortDate(checkIn)} to ${shortDate(checkOut)}` : `Crossed-out nights are taken. Stays can be up to ${plural(maxNights, "night")}.`}</p>
       </div>
-      <Calendar months={2} today={today} booked={booked} checkIn={checkIn} checkOut={checkOut} onChange={change} />
+      <Calendar months={2} maxNights={maxNights} today={today} booked={booked} checkIn={checkIn} checkOut={checkOut} onChange={change} />
       {checkIn && <button type="button" className="link d-clear" onClick={() => change("", "")}>Clear dates</button>}
     </>
   );
@@ -89,7 +89,7 @@ const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "n
 const focusOn = (el: HTMLElement | null) => el?.focus();
 
 export default function BookingPanel() {
-  const { slug, price, maxGuests, today, booked, user, change, checkIn, checkOut, quote, error, sending, done, guests, setGuests, submit, again } = useBooking();
+  const { slug, price, maxGuests, maxNights, today, booked, user, change, checkIn, checkOut, quote, error, sending, done, guests, setGuests, submit, again } = useBooking();
   const [picking, setPicking] = useState(false);
   const dates = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -131,7 +131,7 @@ export default function BookingPanel() {
           </button>
           {picking && (
             <div className="d-pop" id="pick-dates" ref={bringIntoView}>
-              <Calendar today={today} booked={booked} checkIn={checkIn} checkOut={checkOut} onChange={(a, b) => {
+              <Calendar maxNights={maxNights} today={today} booked={booked} checkIn={checkIn} checkOut={checkOut} onChange={(a, b) => {
                 change(a, b);
                 if (b) { setPicking(false); opener.current?.focus(); }
               }} />
