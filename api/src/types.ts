@@ -50,6 +50,7 @@ export interface ListingDetail extends Listing {
   reviewCount: number;
   /** Roughly where the stay is. */
   map: { lat: number; lng: number } | null;
+  maxNights: number;
   today: string;
   booked: DateRange[];
   similar: ListingCard[];
@@ -90,3 +91,19 @@ export interface PlacesResponse {
   places: string[];
   lands: Record<Land, number>;
 }
+
+export interface RowFilter { land?: Land; state?: string; maxPrice?: number; minGuests?: number; loved?: boolean; limit?: number }
+/** A row of stays on the landing page: chosen by a rule, or picked by hand. */
+export type LandingRow = { id: string; title: string; note: string | null } &
+  ({ kind: "filter"; filter: RowFilter } | { kind: "picked"; slugs: string[] });
+
+/** Everything on the site the owner can reword or reorder. */
+export interface SiteContent {
+  title: string;
+  description: string;
+  tabs: { land: Land; label: string }[];
+  rows: LandingRow[];
+  footer: { bookingSteps: string[]; note: string };
+  contact: { email: string; phone: string };
+}
+export interface BookingSettings { servicePercent: number; maxNights: number }

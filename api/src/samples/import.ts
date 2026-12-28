@@ -1,5 +1,7 @@
 import { addDays } from "../dates.js";
 import type { Db } from "../db.js";
+import { DEFAULT_SITE } from "../site.store.js";
+import { landingRows } from "./site.js";
 import { listings } from "./stays.js";
 import { townCentre } from "./towns.js";
 
@@ -35,6 +37,13 @@ export function importSamples(db: Db, today: string, { bookings = true }: { book
       INSERT INTO app.reviews (stay_id, name, month, stars, text, position, is_demo)
       SELECT stay_id, name, month, stars, text, position, true
       FROM jsonb_to_recordset($1::jsonb) AS r (stay_id uuid, name text, month text, stars integer, text text, position integer)`, [each((slug) => samples.get(slug)!.reviews)]);
+
+    await t.query(`
+      INSERT INTO app.landing_rows (id, title, note, position, kind, settings)
+      SELECT id, title, note, position, kind, settings
+      FROM jsonb_to_recordset($1::jsonb) AS r (id text, title text, note text, position integer, kind text, settings jsonb)
+      ON CONFLICT (id) DO NOTHING`, [JSON.stringify(numbered(landingRows).map((r) => ({ ...r, settings: r.kind === "filter" ? r.filter : { slugs: r.slugs } })))]);
+    await t.query("INSERT INTO app.site_settings (key, value) SELECT key, value FROM jsonb_each($1::jsonb) ON CONFLICT (key) DO NOTHING", [JSON.stringify(DEFAULT_SITE)]);
 
     if (!bookings) return { stays: added.length, bookings: 0 };
     const nights = listings.flatMap(({ slug }, i) =>

@@ -7,6 +7,8 @@ import { BookingsStore } from "./bookings.store.js";
 import type { Db } from "./db.js";
 import { ListingsController } from "./listings.controller.js";
 import { ListingsService } from "./listings.service.js";
+import { SiteController } from "./site.controller.js";
+import { SiteStore } from "./site.store.js";
 import { StaysStore } from "./stays.store.js";
 import { COOKIE_SECURE, DB, TODAY } from "./tokens.js";
 
@@ -21,10 +23,10 @@ export class AppModule {
   static forRoot(options: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [ListingsController, AccountsController],
+      controllers: [ListingsController, AccountsController, SiteController],
       providers: [
         { provide: DB, useValue: options.db },
-        ...[StaysStore, BookingsStore, AccountsStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
+        ...[StaysStore, BookingsStore, AccountsStore, SiteStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
         { provide: TODAY, useValue: options.today },
         { provide: COOKIE_SECURE, useValue: options.secure },
         ListingsService,
