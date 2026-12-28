@@ -16,8 +16,10 @@ test("lists and filters stays", async () => {
   assert.ok((await list("")).every((l) => Array.isArray(l.photos) && l.photos.length > 0 && Array.isArray(l.amenities)));
   assert.ok((await list("land=hills")).every((l) => l.land === "hills"));
   assert.ok((await list("guests=6")).every((l) => l.guests >= 6));
-  const prices = (await list("sort=price-low")).map((l) => l.price);
-  assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+  const prices = async (sort: string) => (await list(`sort=${sort}`)).map((l) => l.offer.total);
+  const rising = await prices("price-low");
+  assert.deepEqual(rising, [...rising].sort((a, b) => a - b));
+  assert.deepEqual(await prices("price-high"), rising.toReversed());
 });
 
 test("rejects bad filters", async () => {

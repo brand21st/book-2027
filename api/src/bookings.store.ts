@@ -41,6 +41,13 @@ export class BookingsStore {
     return new Set(rows.map((r) => r.slug));
   }
 
+  /** Every taken night range that touches the period, for all stays. */
+  taken(from: string, to: string) {
+    return this.db.query<DateRange & { slug: string }>(`
+      SELECT s.slug, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut" FROM app.bookings b JOIN app.stays s ON s.id = b.stay_id
+      WHERE b.${TAKEN} AND b.check_in < $2::date AND b.check_out > $1::date`, [from, to]);
+  }
+
   /** A guest's own bookings, including ones at stays that have since been hidden. */
   async of(userId: string, today: string): Promise<MyBooking[]> {
     const rows = await this.db.query<MineRow>(`

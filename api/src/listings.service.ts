@@ -1,21 +1,22 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { BookingsStore } from "./bookings.store.js";
-import { nightsBetween } from "./dates.js";
+import { nextWeekends, nightsBetween } from "./dates.js";
 import { isUnreachable } from "./db.js";
 import { HttpError } from "./errors.js";
 import { SiteStore } from "./site.store.js";
 import { StaysStore } from "./stays.store.js";
 import { TODAY } from "./tokens.js";
-import { LANDS, type BookingSettings, type Land, type Listing, type ListingCard, type ListingDetail, type MyBooking, type PlacesResponse, type Quote, type User } from "./types.js";
+import { LANDS, type BookingSettings, type DateRange, type Land, type Listing, type ListingCard, type ListingDetail, type MyBooking, type PlacesResponse, type Price, type Quote, type User } from "./types.js";
 
 const NO_STAY = "We couldn't find that stay.";
+const WEEKENDS_AHEAD = 8;
 
 const score = (l: Listing) => ({
   rating: l.reviews.length ? Math.round((l.reviews.reduce((sum, r) => sum + r.stars, 0) / l.reviews.length) * 10) / 10 : null,
   reviewCount: l.reviews.length,
 });
 
-export const toCard = (l: Listing): ListingCard => ({
+const toCard = (l: Listing): Omit<ListingCard, "offer"> => ({
   slug: l.slug, name: l.name, place: l.place, state: l.state, land: l.land, kind: l.kind,
   price: l.price, guests: l.guests, bedrooms: l.bedrooms, baths: l.baths, arrival: l.arrival, amenities: l.amenities ?? [], ...score(l),
   cover: l.photos[0]!, photos: l.photos,
@@ -57,40 +58,62 @@ export class ListingsService {
     return this.price(stay, checkIn, checkOut, settings);
   }
 
-  private price(l: Listing, checkIn: string, checkOut: string, { servicePercent, maxNights }: BookingSettings): Quote {
-    const nights = this.checkDates(checkIn, checkOut, maxNights);
+  private price(l: Listing, checkIn: string, checkOut: string, settings: BookingSettings): Quote {
+    const nights = this.checkDates(checkIn, checkOut, settings.maxNights);
+    return { checkIn, checkOut, ...this.sum(l, nights, settings) };
+  }
+
+  private sum(l: Listing, nights: number, { servicePercent }: BookingSettings): Price {
     const subtotal = nights * l.price;
     const service = Math.round((subtotal * servicePercent) / 100);
-    return { checkIn, checkOut, nights, nightly: l.price, subtotal, cleaning: l.cleaning, service, total: subtotal + l.cleaning + service };
+    return { nights, nightly: l.price, subtotal, cleaning: l.cleaning, service, total: subtotal + l.cleaning + service };
+  }
+
+  /** Adds an offer to each stay: the searched dates, or its own next free weekend. */
+  private async cards(listings: Listing[], settings: BookingSettings, searched?: DateRange): Promise<ListingCard[]> {
+    if (searched) {
+      const nights = nightsBetween(searched.checkIn, searched.checkOut);
+      return listings.map((l) => ({ ...toCard(l), offer: { ...searched, ...this.sum(l, nights, settings) } }));
+    }
+    const weekends = nextWeekends(this.today(), WEEKENDS_AHEAD);
+    const taken = Map.groupBy(await this.bookings.taken(weekends[0]!.checkIn, weekends.at(-1)!.checkOut), (t) => t.slug);
+    return listings.map((l) => {
+      const free = weekends.find((w) => !taken.get(l.slug)?.some((t) => t.checkIn < w.checkOut && t.checkOut > w.checkIn));
+      return { ...toCard(l), offer: { ...(free ?? { checkIn: null, checkOut: null }), ...this.sum(l, 2, settings) } };
+    });
   }
 
   async list(query: { land?: Land; place?: string; guests?: number; checkIn?: string; checkOut?: string; sort?: string }) {
     const { land, place, guests, checkIn, checkOut, sort = "featured" } = query;
     const now = this.today();
+    const settings = await this.site.booking();
     let busy = new Set<string>();
+    let searched: DateRange | undefined;
     if (checkIn || checkOut) {
       if (!checkIn || !checkOut) throw new HttpError(400, "Choose both a check-in and a check-out date.");
-      this.checkDates(checkIn, checkOut, (await this.site.booking()).maxNights);
+      this.checkDates(checkIn, checkOut, settings.maxNights);
+      searched = { checkIn, checkOut };
       busy = await this.bookings.busyStays(checkIn, checkOut);
     }
-    const cards = (await this.stays.live())
-      .filter((l) => (!land || l.land === land) && (!place || l.state === place) && (!guests || l.guests >= guests) && !busy.has(l.slug))
-      .map(toCard);
-    if (sort === "price-low") cards.sort((a, b) => a.price - b.price);
-    if (sort === "price-high") cards.sort((a, b) => b.price - a.price);
+    const found = (await this.stays.live())
+      .filter((l) => (!land || l.land === land) && (!place || l.state === place) && (!guests || l.guests >= guests) && !busy.has(l.slug));
+    const cards = await this.cards(found, settings, searched);
+    if (sort === "price-low") cards.sort((a, b) => a.offer.total - b.offer.total);
+    if (sort === "price-high") cards.sort((a, b) => b.offer.total - a.offer.total);
     if (sort === "rating") cards.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     return { today: now, listings: cards };
   }
 
   async detail(slug: string): Promise<ListingDetail> {
     const now = this.today();
-    const [listings, { maxNights }] = await Promise.all([this.stays.live(), this.site.booking()]);
+    const [listings, settings] = await Promise.all([this.stays.live(), this.site.booking()]);
     const listing = listings.find((l) => l.slug === slug);
     if (!listing) throw new HttpError(404, NO_STAY);
     const others = listings.filter((l) => l !== listing);
     const similar = [...others.filter((l) => l.land === listing.land), ...others.filter((l) => l.land !== listing.land)];
     const { id, ...shown } = listing;
-    return { ...shown, ...score(listing), maxNights, today: now, booked: await this.bookings.booked(id, now), similar: similar.slice(0, 3).map(toCard) };
+    const [booked, cards] = await Promise.all([this.bookings.booked(id, now), this.cards(similar.slice(0, 3), settings)]);
+    return { ...shown, ...score(listing), maxNights: settings.maxNights, today: now, booked, similar: cards };
   }
 
   async book(user: User, input: { listing: string; checkIn: string; checkOut: string; guests: number }) {
