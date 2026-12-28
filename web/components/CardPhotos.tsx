@@ -7,7 +7,7 @@ import Icon from "./Icon";
 import StayPhoto from "./StayPhoto";
 
 /** Only the photo on show is loaded, so long pages stay light. */
-export default function CardPhotos({ photos, name, href }: { photos: Photo[]; name: string; href: string }) {
+export default function CardPhotos({ photos, name, href, preload = false }: { photos: Photo[]; name: string; href: string; preload?: boolean }) {
   const [at, setAt] = useState(0);
   const [startX, setStartX] = useState<number | null>(null);
   const photo = photos[at] ?? photos[0];
@@ -21,7 +21,7 @@ export default function CardPhotos({ photos, name, href }: { photos: Photo[]; na
       setStartX(null);
     }}>
       {/* The card's name is the real link. This one just makes the photo clickable. */}
-      <Link href={href} tabIndex={-1} aria-hidden="true">{photo && <StayPhoto photo={photo} sizes="(max-width: 640px) 46vw, 260px" />}</Link>
+      <Link href={href} tabIndex={-1} aria-hidden="true">{photo && <StayPhoto photo={photo} sizes="(max-width: 760px) 60vw, 300px" preload={preload && at === 0} />}</Link>
       {many && <>
         <button type="button" className="turn back" aria-label={`Previous photo of ${name}`} onClick={() => go(-1)}><Icon name="left" size={14} /></button>
         <button type="button" className="turn on" aria-label={`Next photo of ${name}`} onClick={() => go(1)}><Icon name="right" size={14} /></button>

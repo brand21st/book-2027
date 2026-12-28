@@ -32,7 +32,7 @@ export default function Results({ stays, search, initial, where, dates }: { stay
   const found = sorted(matching(stays, filters), filters.sort);
   const rows = found.slice(0, shown);
   const list = useGlide(rows.map((s) => s.slug).join());
-  const trip = new URLSearchParams([...new URLSearchParams(search)].filter(([k]) => ["checkIn", "checkOut", "guests"].includes(k))).toString();
+  const guests = new URLSearchParams(search).get("guests") ?? undefined;
 
   const chips = [
     ...(filters.min !== null || filters.max !== null ? [{
@@ -57,7 +57,7 @@ export default function Results({ stays, search, initial, where, dates }: { stay
         <div className="row">
           <div>
             <h1><span className="r-count" key={found.length}>{found.length}</span> {found.length === 1 ? "stay" : "stays"}{where && ` in ${where}`}</h1>
-            <p className="quiet">{dates}Prices are before cleaning and service fees.</p>
+            <p className="quiet">{dates}Prices include cleaning and service fees.</p>
           </div>
           <SortSelect value={filters.sort} onChange={(sort) => change({ sort })} />
         </div>
@@ -72,7 +72,7 @@ export default function Results({ stays, search, initial, where, dates }: { stay
         {stays.length > 0 && found.length === 0 && (
           <div className="r-none"><h2>No stays match all of those filters</h2><p className="quiet">Take one off above, or start again with all {stays.length}.</p><button type="button" className="button" onClick={clear}>Clear filters</button></div>
         )}
-        <div className="r-rows" ref={list}>{rows.map((s, i) => <StayRow key={s.slug} stay={s} trip={trip} order={i % PAGE} />)}</div>
+        <div className="r-rows" ref={list}>{rows.map((s, i) => <StayRow key={s.slug} stay={s} guests={guests} order={i % PAGE} />)}</div>
         {found.length > shown && (
           <div className="more">
             <p className="quiet">Showing {shown} of {found.length}</p>

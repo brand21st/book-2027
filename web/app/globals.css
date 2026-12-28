@@ -73,10 +73,11 @@ button, input, select { font: inherit; color: inherit; } button { cursor: pointe
 .shelf-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; min-height: 32px; } .shelf h2 { font-size: 1.25rem; } .shelf h2 a { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; }
 .shelf h2 i { width: 26px; height: 26px; border-radius: 50%; background: var(--tint); display: grid; place-items: center; transition: translate .2s; } .shelf h2 .icon { stroke-width: 2.4; } .shelf h2 a:hover i { background: var(--line); translate: 3px 0; }
 .shelf-tools { display: flex; gap: .4rem; } .shelf-tools button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--tint); display: grid; place-items: center; } .shelf-tools .icon { stroke-width: 2.4; } .shelf-tools button:hover { background: var(--line); } .shelf-tools [aria-disabled=true] { opacity: .4; cursor: default; }
-.track { --cols: 6; --gap: .9rem; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); gap: var(--gap); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px; margin: .7rem -4px 0; scroll-padding: 4px; } .track > * { scroll-snap-align: start; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2rem 1.2rem; margin-top: 1.5rem; }
+.track { --cols: 5; --gap: .9rem; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); gap: var(--gap); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px; margin: .7rem -4px 0; scroll-padding: 4px; } .track > * { scroll-snap-align: start; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2rem 1.2rem; margin-top: 1.5rem; }
 .card { position: relative; min-width: 0; font-size: .875rem; line-height: 1.4; }
 .card-art { position: relative; aspect-ratio: 20 / 19; border-radius: 18px; overflow: hidden; background: var(--tint); margin-bottom: .6rem; } .card-art > a { position: absolute; inset: 0; }
+.card-top { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; } .card-top h3 { min-width: 0; } .card-top .rate { flex: none; } .card strong { color: var(--ink); font-size: 1rem; font-weight: 600; }
 .card h3 { font-size: .9375rem; } .card h3 a { text-decoration: none; } .card h3, .card p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 2px; } .card p { color: var(--quiet); } .card:hover h3 a { text-decoration: underline; }
 .card h3:has(:focus-visible) { overflow: visible; }
 .rate { white-space: nowrap; } .rate .icon { fill: currentColor; stroke: none; margin-right: 2px; vertical-align: -1px; }
@@ -117,16 +118,16 @@ main > .stay:not(.d) { padding-block: 2rem 4rem; }
 .foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
 .foot-end { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-top: 2rem; padding-top: 1.3rem; border-top: 1px solid var(--line); } .foot-end .logo { font-size: 1.15rem; }
 
-@media (max-width: 1240px) { .track { --cols: 5; } .tabs { gap: 1.1rem; } .tabs i { display: none; } }
+@media (max-width: 1240px) { .track { --cols: 4; } .tabs { gap: 1.1rem; } .tabs i { display: none; } }
 @media (max-width: 1000px) {
-  .wrap { width: calc(100% - 3rem); } .track { --cols: 4; }
+  .wrap { width: calc(100% - 3rem); } .track { --cols: 3; }
   .full .top-in { grid-template: "logo account" 64px "find find" auto "tabs tabs" auto / 1fr auto; padding-bottom: 0; } .full .logo { grid-area: logo; } .top.full { top: -64px; }
   .full .finder { grid-area: find; padding-block: .3rem .6rem; } .full .account-nav { grid-area: account; } .full .tabs { grid-area: tabs; overflow-x: auto; scrollbar-width: none; gap: 1.6rem; } .full .tabs i { display: block; }
 }
 @media (max-width: 760px) {
-  .wrap { width: calc(100% - 2.5rem); } .track { --cols: 2.15; margin-right: -1.25rem; } .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.5rem .9rem; }
+  .wrap { width: calc(100% - 2.5rem); } .track { --cols: 1.6; margin-right: -1.25rem; } .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.5rem .9rem; }
   .shelves { padding-top: 1.5rem; gap: 2rem; } .shelf-tools { display: none; }
-  .top:not(.full) .top-in { grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; min-height: 68px; } .quick { display: none; } .top:not(.full) .logo { font-size: 0; gap: 0; } .top:not(.full) .account-nav a.round { display: none; } .top:not(.full) .finder { width: 100%; } .card p:last-child { white-space: normal; }
+  .top:not(.full) .top-in { grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; min-height: 68px; } .quick { display: none; } .top:not(.full) .logo { font-size: 0; gap: 0; } .top:not(.full) .account-nav a.round { display: none; } .top:not(.full) .finder { width: 100%; }
   .mini { display: flex; width: 100%; } .mini span { padding: 0 .7rem; } .mini span:first-child { flex: 1; text-align: left; } .top:not(.full) .mini span + span { display: none; }
   .full .search { display: none; } .top .unfolded .search, .top:not(.full) .unfolded .search { display: grid; position: absolute; top: calc(100% + .4rem); left: 0; translate: none; width: 100%; grid-template-columns: 1fr; border-radius: 22px; padding: .6rem; max-height: calc(100dvh - 90px); overflow-y: auto; }
   .full .unfolded .search { top: 126px; }

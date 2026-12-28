@@ -90,7 +90,7 @@ function Price({ stays, filters, change }: Props) {
 
   return (
     <fieldset className="f-group">
-      <legend>Price a night</legend>
+      <legend>Price a night, before fees</legend>
       <div className="f-price" style={{ "--from": part(min), "--to": part(max) } as CSSProperties}>
         <div className="f-bars" aria-hidden="true">
           {bars.map((n, i) => <i key={i} className={low + (i + 1) * width > min && low + i * width < max ? "in" : undefined} style={{ height: n ? `${15 + (n / tallest) * 85}%` : "4%" }} />)}

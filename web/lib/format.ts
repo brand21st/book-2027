@@ -9,6 +9,12 @@ export const addDays = (iso: string, n: number) =>
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const monthTitle = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 export const shortDate = (iso: string) => `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]!.slice(0, 3)}`;
+/** "8 to 10 Jan", or "30 Jan to 1 Feb" when the month changes. */
+export const dateRange = (from: string, to: string, long = false) => {
+  const month = (iso: string) => { const name = MONTHS[Number(iso.slice(5, 7)) - 1]!; return long ? name : name.slice(0, 3); };
+  const day = (iso: string) => Number(iso.slice(8));
+  return from.slice(0, 7) === to.slice(0, 7) ? `${day(from)} to ${day(to)} ${month(to)}` : `${day(from)} ${month(from)} to ${day(to)} ${month(to)}`;
+};
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export const landNames: Record<Land, string> = {

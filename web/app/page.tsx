@@ -33,8 +33,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <h1>Stays across India</h1>
           <Link className="button second" href="/?sort=featured">Filter all {stays.length} stays</Link>
         </div>
-        {rows.map((row) => <Shelf key={row.id} id={row.id} title={row.title} note={row.note ?? undefined} href={row.href}>{row.stays.map((s) => <StayCard key={s.slug} stay={s} />)}</Shelf>)}
-        <p className="quiet">Prices are for two nights, before cleaning and service fees.</p>
+        {rows.map((row, r) => <Shelf key={row.id} id={row.id} title={row.title} note={row.note ?? undefined} href={row.href}>{row.stays.map((s, i) => <StayCard key={s.slug} stay={s} badge={row.kind !== "filter" || !row.filter.loved} preload={r === 0 && i < 2} />)}</Shelf>)}
+        <p className="quiet">Prices include cleaning and service fees.</p>
       </div>
     );
   }
