@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CalendarEntry, CalendarStay, Room } from "../../api/src/types.ts";
-import { dateOf, endText, homeEntries, lanes, moveFirst, periodOf, pick, step, viewOf } from "../lib/calendar.ts";
+import { dateOf, dateReady, endText, homeEntries, lanes, moveFirst, periodOf, pick, step, viewOf } from "../lib/calendar.ts";
 
 const room = (id: string): Room => ({ id, name: `Room ${id}`, sleeps: 2 });
 const [a, b] = [room("a"), room("b")];
@@ -57,6 +57,16 @@ test("a hold that ends at midnight ends with the day before", () => {
 test("only real dates in the address count", () => {
   assert.equal(dateOf("2028-02-29"), "2028-02-29");
   for (const wrong of ["", "2027-02-29", "2027-13-01", "1999-12-31", "tomorrow"]) assert.equal(dateOf(wrong), "", wrong);
+});
+
+test("a date is only used once its year is finished", () => {
+  for (const typed of ["0002-03-15", "0020-03-15", "0202-03-15"]) assert.equal(dateReady(typed), false, typed);
+  assert.equal(dateReady("2027-03-15"), true);
+});
+
+test("an empty date counts only where clearing it means something", () => {
+  assert.equal(dateReady(""), false);
+  assert.equal(dateReady("", true), true);
 });
 
 test("typing a year into the first date leaves the length alone", () => {

@@ -76,6 +76,14 @@ test("back to one room, the home is only rented whole again", async () => {
   assert.deepEqual(await app.db.query("SELECT name FROM app.rooms WHERE id = $1", [front!.id]), [{ name: "Front room" }]);
 });
 
+test("every room can be replaced just after a hold on the whole home has ended", async () => {
+  await save([FRONT, BACK]);
+  await app.db.query("INSERT INTO app.bookings (reference, stay_id, check_in, check_out, guests, status, contact_name, held_until) SELECT 'ENDED', id, '2027-02-01', '2027-02-04', 0, 'held', 'Meera', clock_timestamp() - interval '1 second' FROM app.stays WHERE slug = 'saltline-house'");
+  const { rooms } = await save([{ name: "Attic", sleeps: 2 }, { name: "Garden", sleeps: 2 }]);
+  assert.deepEqual(rooms.map((r) => r.name), ["Attic", "Garden"]);
+  assert.equal((await block("2027-02-02", "2027-02-03", [rooms[0]!.id])).statusCode, 201);
+});
+
 test("rooms can swap names, but not share one", async () => {
   const [front, back] = (await save([FRONT, BACK])).rooms;
   assert.deepEqual((await save([{ ...front!, name: BACK.name }, { ...back!, name: FRONT.name }])).rooms.map((r) => r.id), [front!.id, back!.id]);

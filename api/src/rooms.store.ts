@@ -37,11 +37,11 @@ export class RoomsStore {
       const LIST = "jsonb_to_recordset($1::jsonb) AS n (id uuid, name text, sleeps integer, position integer)";
       await t.query(`UPDATE app.rooms r SET name = n.name, sleeps = n.sleeps, position = n.position FROM ${LIST} WHERE r.id = n.id`, [list]);
       await t.query(`INSERT INTO app.rooms (stay_id, name, sleeps, position) SELECT $2, name, sleeps, position FROM ${LIST} WHERE id IS NULL`, [list, stayId]);
-      // Whoever has the whole home has the new rooms too.
+      // Whoever has the whole home has the new rooms too. A hold that has ended but isn't marked yet still needs a room, so this goes by status alone.
       await t.query(`
         INSERT INTO app.booking_rooms (booking_id, room_id)
         SELECT b.id, r.id FROM app.bookings b JOIN app.rooms r ON r.stay_id = b.stay_id AND NOT r.archived
-        WHERE b.stay_id = $1 AND b.whole_home AND ${takesNights("b")} AND b.check_out > $2::date
+        WHERE b.stay_id = $1 AND b.whole_home AND app.takes_nights(b.status) AND b.check_out > $2::date
         ON CONFLICT (booking_id, room_id) DO NOTHING`, [stayId, today]);
       // The last room is the home now, so whoever has it has the whole home.
       if (wanted.length === 1) await t.query(`UPDATE app.bookings b SET whole_home = true WHERE b.stay_id = $1 AND NOT b.whole_home AND ${takesNights("b")} AND b.check_out > $2::date`, [stayId, today]);

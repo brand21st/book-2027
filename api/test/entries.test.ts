@@ -60,7 +60,7 @@ test("changes only come from the owner's panel on this computer", async () => {
   assert.equal((await from({ ...OWNER, "x-forwarded-for": "127.0.0.1" })).statusCode, 403);
   assert.equal((await from({ ...OWNER, host: "evil.example" })).statusCode, 403);
   assert.equal((await from(OWNER, "192.168.1.20")).statusCode, 403);
-  const live = await buildApp(app.db, { secure: true });
+  const live = await buildApp(app.db, { secure: true, admin: true });
   assert.equal((await live.inject({ method: "POST", url: "/api/admin/blocks", headers: OWNER, payload })).statusCode, 404);
   await live.close();
   assert.equal((await from(OWNER)).statusCode, 201);

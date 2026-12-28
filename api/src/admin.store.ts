@@ -73,16 +73,17 @@ export class AdminStore {
     return booking ?? null;
   }
 
-  /** Booked nights and nights for sale at live stays, from one day up to but not including another. Each room in use counts on its own. */
+  /** Booked nights and nights for sale at live stays, from one day up to but not including another. Each room in use counts on its own, and a whole-home stay counts for all of them, even one from before the home had rooms. */
   private lands(from: string, to: string) {
     return this.db.query<LandNights>(`
       SELECT s.land, (count(*) * ($2::date - $1::date))::int AS nights, coalesce(sum(n.booked), 0)::int AS booked
       FROM app.stays s
       JOIN app.rooms r ON r.stay_id = s.id AND NOT r.archived
       LEFT JOIN (
-        SELECT x.room_id, sum(least(b.check_out, $2::date) - greatest(b.check_in, $1::date)) AS booked
-        FROM app.booking_rooms x JOIN app.bookings b ON b.id = x.booking_id
-        WHERE b.status = 'confirmed' AND b.check_in < $2::date AND b.check_out > $1::date GROUP BY x.room_id
+        SELECT u.id AS room_id, sum(least(b.check_out, $2::date) - greatest(b.check_in, $1::date)) AS booked
+        FROM app.bookings b JOIN app.rooms u ON u.stay_id = b.stay_id AND NOT u.archived
+          AND (b.whole_home OR EXISTS (SELECT 1 FROM app.booking_rooms x WHERE x.booking_id = b.id AND x.room_id = u.id))
+        WHERE b.status = 'confirmed' AND b.check_in < $2::date AND b.check_out > $1::date GROUP BY u.id
       ) n ON n.room_id = r.id
       WHERE s.status = 'live' GROUP BY s.land
       ORDER BY array_position(ARRAY['coast', 'hills', 'desert', 'backwater', 'forest', 'city'], s.land)`, [from, to]);

@@ -12,8 +12,8 @@ export function useQuery() {
   };
 }
 
-/** A text box kept in the address. It also follows the address when something else changes it, such as "Clear filters". */
-export function useQueryField(name: string, value: string) {
+/** A text box kept in the address. It also follows the address when something else changes it, such as "Clear filters". Text that isn't ready stays in the box and isn't sent. */
+export function useQueryField(name: string, value: string, ready: (text: string) => boolean = () => true) {
   const setQuery = useQuery();
   const [text, setText] = useState(value);
   const [busy, start] = useTransition();
@@ -33,7 +33,7 @@ export function useQueryField(name: string, value: string) {
   const change = (next: string) => {
     setText(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => send(next), 250);
+    if (ready(next)) timer.current = setTimeout(() => send(next), 250);
   };
   return { text, busy, change, sendNow: () => send(text) };
 }

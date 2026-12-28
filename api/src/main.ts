@@ -22,7 +22,7 @@ async function openDatabase() {
 
 async function main() {
   const db = await openDatabase();
-  const app = await createNestApp(db, { logger: true, secure: production });
+  const app = await createNestApp(db, { logger: true, secure: production, admin: process.argv.includes("--admin") });
   app.enableShutdownHooks();
   app.getHttpAdapter().getInstance().addHook("onClose", () => db.close());
   for (const signal of ["SIGINT", "SIGTERM"] as const) {

@@ -56,4 +56,4 @@ The database refuses any night that's already taken, so two people can't get the
 
 **Putting this on the real site:** run `supabase db push` first, then put the new code live. The earlier code still works on the new tables, but this code doesn't work on the old ones.
 
-It has no login yet, so it works only on this computer: its API routes (`/api/admin/*`) refuse calls from other devices or passed on by the guest site, and don't exist when `NODE_ENV=production`. `npm start` leaves it out. "Open site" goes to `SITE_URL`, or http://localhost:3100.
+It has no login yet, so it works only on this computer: its API routes (`/api/admin/*`) refuse calls from other devices or passed on by the guest site, and only exist when the API is started with `--admin`, as `npm run dev` does, and never when `NODE_ENV=production`. `npm start` leaves out both the panel and its routes. "Open site" goes to `SITE_URL`, or http://localhost:3100.

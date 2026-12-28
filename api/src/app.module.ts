@@ -25,7 +25,7 @@ export interface AppOptions {
   db: Db;
   today: () => string;
   secure: boolean;
-  /** Adds the owner's routes. Off for the live site until admin logins exist. */
+  /** Adds the owner's routes. Only for development until admin logins exist. */
   admin: boolean;
 }
 

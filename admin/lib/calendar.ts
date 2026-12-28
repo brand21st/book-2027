@@ -69,3 +69,6 @@ export function dateOf(value: string) {
   const at = /^20\d\d-\d\d-\d\d$/.test(value) ? Date.parse(value) : NaN;
   return !Number.isNaN(at) && new Date(at).toISOString().slice(0, 10) === value ? value : "";
 }
+
+/** Whether a date box holds something worth sending. While a year is being typed it holds years like 0002. */
+export const dateReady = (text: string, canClear = false) => (text ? dateOf(text) !== "" : canClear);

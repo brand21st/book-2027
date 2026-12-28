@@ -22,7 +22,7 @@ export type TestApp = Awaited<ReturnType<typeof startApp>>;
 export async function startApp() {
   const db = await (await (template ??= filled())).clone();
   let today = "2027-01-01";
-  const app = await buildApp(db, { today: () => today });
+  const app = await buildApp(db, { today: () => today, admin: true });
   return {
     db,
     inject: app.inject,

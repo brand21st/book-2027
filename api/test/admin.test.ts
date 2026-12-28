@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, test } from "node:test";
 import { buildApp } from "../src/app.js";
 import { importSamples } from "../src/samples/import.js";
@@ -114,8 +115,21 @@ test("answers only direct calls from this computer", async () => {
   }
 });
 
-test("doesn't exist in production", async () => {
-  const live = await buildApp(app.db, { secure: true });
+test("isn't there unless it's asked for", async () => {
+  const plain = await buildApp(app.db);
+  for (const url of ["/api/admin/dashboard", "/api/admin/guests"]) assert.equal((await plain.inject(url)).statusCode, 404, url);
+  assert.equal((await plain.inject("/api/listings")).statusCode, 200);
+  await plain.close();
+});
+
+test("only the development command asks for it", async () => {
+  const { scripts } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> };
+  assert.match(scripts.dev!, / --admin$/);
+  assert.doesNotMatch(scripts.start!, /admin/);
+});
+
+test("doesn't exist in production, even when asked for", async () => {
+  const live = await buildApp(app.db, { secure: true, admin: true });
   assert.equal((await live.inject("/api/admin/dashboard")).statusCode, 404);
   assert.equal((await live.inject("/api/listings")).statusCode, 200);
   await live.close();
@@ -159,6 +173,16 @@ test("lists holds with their contact, and released ones as cancelled", async () 
   assert.equal((await search("kavya")).length, 2);
   const d = (await app.inject("/api/admin/bookings/HELD")).json() as AdminBookingDetail;
   assert.deepEqual([d.guest, d.phone, d.note, d.rooms], ["Kavya Iyer", "98", "Late", null]);
+});
+
+test("a whole-home stay that ended before the home had rooms counts for all of them", async () => {
+  app.setToday("2027-01-20");
+  await add("saltline-house", "PAST", "2027-01-02", "2027-01-12");
+  const { version } = (await app.inject("/api/admin/stays/saltline-house/rooms")).json() as { version: string };
+  const rooms = Array.from({ length: 20 }, (_, i) => ({ name: `Room ${i + 1}`, sleeps: 1 }));
+  assert.equal((await app.inject({ method: "PUT", url: "/api/admin/stays/saltline-house/rooms", headers: { "x-otla-admin": "1" }, payload: { version, rooms } })).statusCode, 200);
+  const [{ nights }] = await app.db.query<{ nights: number }>("SELECT count(*)::int * 31 AS nights FROM app.rooms r JOIN app.stays s ON s.id = r.stay_id WHERE s.status = 'live' AND NOT r.archived") as [{ nights: number }];
+  assert.equal((await dashboard()).stats.monthPercent, Math.round((10 * 20 / nights) * 100));
 });
 
 test("nights booked counts rooms where a home has them", async () => {
