@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { nightsBetween } from "./dates.js";
-import { isOverlap, type Db } from "./db.js";
+import { isDeadlock, isOverlap, type Db } from "./db.js";
 import type { Booking, DateRange, MyBooking, Photo, Quote, User } from "./types.js";
 
 type MineRow = DateRange & Pick<MyBooking, "reference" | "guests" | "total"> & Omit<MyBooking["listing"], "cover"> & { cancelled: boolean; cover: Photo };
@@ -13,11 +13,14 @@ export class BookingsStore {
   /** Null when some of the nights are taken. The database decides that, so two guests can't both win. */
   async book({ stayId, slug, guests, user, quote }: { stayId: string; slug: string; guests: number; user: User; quote: Quote }): Promise<Booking | null> {
     const reference = `OT-${randomBytes(4).toString("hex").toUpperCase()}`;
+    // Locking the stay makes bookings for it queue up. Without that, two at once can each wait for the other.
+    const insert = () => this.db.query(`
+      INSERT INTO app.bookings (reference, stay_id, profile_id, check_in, check_out, guests, status, nightly, subtotal, cleaning, service, total)
+      SELECT $1, id, $3::uuid, $4::date, $5::date, $6::integer, 'confirmed', $7::integer, $8::integer, $9::integer, $10::integer, $11::integer
+      FROM app.stays WHERE id = $2 FOR NO KEY UPDATE`,
+    [reference, stayId, user.id, quote.checkIn, quote.checkOut, guests, quote.nightly, quote.subtotal, quote.cleaning, quote.service, quote.total]);
     try {
-      await this.db.query(`
-        INSERT INTO app.bookings (reference, stay_id, profile_id, check_in, check_out, guests, status, nightly, subtotal, cleaning, service, total)
-        VALUES ($1, $2, $3, $4, $5, $6, 'confirmed', $7, $8, $9, $10, $11)`,
-      [reference, stayId, user.id, quote.checkIn, quote.checkOut, guests, quote.nightly, quote.subtotal, quote.cleaning, quote.service, quote.total]);
+      await insert().catch((error) => { if (isDeadlock(error)) return insert(); throw error; });
     } catch (error) {
       if (isOverlap(error)) return null;
       throw error;

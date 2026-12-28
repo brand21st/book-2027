@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { BookingsStore } from "./bookings.store.js";
 import { nightsBetween } from "./dates.js";
+import { isUnreachable } from "./db.js";
 import { HttpError } from "./errors.js";
 import { SiteStore } from "./site.store.js";
 import { StaysStore } from "./stays.store.js";
@@ -95,7 +96,12 @@ export class ListingsService {
   async book(user: User, input: { listing: string; checkIn: string; checkOut: string; guests: number }) {
     const [listing, settings] = await Promise.all([this.find(input.listing), this.site.booking()]);
     if (input.guests > listing.guests) throw new HttpError(400, `This stay sleeps up to ${listing.guests}.`);
-    const booking = await this.bookings.book({ stayId: listing.id, slug: listing.slug, guests: input.guests, user, quote: this.price(listing, input.checkIn, input.checkOut, settings) });
+    const booking = await this.bookings.book({ stayId: listing.id, slug: listing.slug, guests: input.guests, user, quote: this.price(listing, input.checkIn, input.checkOut, settings) })
+      .catch((error) => {
+        // It may have been saved just before the connection was lost.
+        if (isUnreachable(error)) throw new HttpError(503, "We couldn't confirm that booking. Please check My bookings before you try again.");
+        throw error;
+      });
     if (!booking) throw new HttpError(409, "Some of those nights have just been taken. Please pick other dates.");
     return booking;
   }
