@@ -194,6 +194,16 @@ export interface EntryDetail extends CalendarEntry {
   changeable: boolean;
 }
 
+export interface HomeRooms {
+  slug: string;
+  name: string;
+  /** How many the whole home sleeps. */
+  sleeps: number;
+  version: string;
+  /** Empty for a home that's only rented whole. */
+  rooms: Room[];
+}
+
 /** What's in the way of a change. */
 export type Clash = Pick<CalendarEntry, "reference" | "kind" | "guest" | "checkIn" | "checkOut" | "rooms" | "reason">;
 

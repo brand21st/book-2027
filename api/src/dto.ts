@@ -1,5 +1,5 @@
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { IsIsoDate } from "./iso-date.js";
 import { BLOCK_REASONS, BOOKING_STATES, LANDS, type BlockReason, type BookingState, type Land } from "./types.js";
 
@@ -285,4 +285,31 @@ export class ClashesQueryDto {
   @IsString()
   @MaxLength(80)
   except?: string;
+}
+
+const SLEEPS = { message: "Say how many each room sleeps." };
+
+class RoomDto {
+  /** Left out for a new room. */
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
+  @Trim()
+  @Length(1, 80, NAME)
+  name!: string;
+
+  @IsInt(SLEEPS)
+  @Min(1, SLEEPS)
+  @Max(50, SLEEPS)
+  sleeps!: number;
+}
+
+export class SaveRoomsDto extends VersionDto {
+  @IsArray()
+  @ArrayNotEmpty({ message: "A home needs at least one room." })
+  @ArrayMaxSize(20, { message: "A home can have up to 20 rooms." })
+  @ValidateNested({ each: true })
+  @Type(() => RoomDto)
+  rooms!: RoomDto[];
 }

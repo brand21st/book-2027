@@ -12,6 +12,7 @@ import { EntriesStore } from "./entries.store.js";
 import { HoldsTimer } from "./holds.timer.js";
 import { ListingsController } from "./listings.controller.js";
 import { ListingsService } from "./listings.service.js";
+import { RoomsStore } from "./rooms.store.js";
 import { SiteController } from "./site.controller.js";
 import { SiteStore } from "./site.store.js";
 import { StaysStore } from "./stays.store.js";
@@ -33,7 +34,7 @@ export class AppModule {
       controllers: [ListingsController, AccountsController, SiteController, ...(options.admin ? [AdminController, ChangesController] : [])],
       providers: [
         { provide: DB, useValue: options.db },
-        ...[StaysStore, BookingsStore, AccountsStore, SiteStore, AdminStore, EntriesStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
+        ...[StaysStore, BookingsStore, AccountsStore, SiteStore, AdminStore, EntriesStore, RoomsStore].map((store) => ({ provide: store, useFactory: (db: Db) => new store(db), inject: [DB] })),
         { provide: TODAY, useValue: options.today },
         { provide: COOKIE_SECURE, useValue: options.secure },
         ListingsService,

@@ -3,7 +3,7 @@ import { addDays, endOfHold, nightsBetween } from "./dates.js";
 import { isDeadlock, isOverlap, type Db } from "./db.js";
 import { GUESTS, TOTAL, type BlockDto, type ClashesQueryDto, type ConfirmDto, type EditEntryDto, type HoldDto } from "./dto.js";
 import { HttpError } from "./errors.js";
-import { indiaTime, KIND, ROOMS, STATE, takesNights, WHO } from "./nights.js";
+import { CLASH, indiaTime, KIND, ROOMS, STATE, takesNights, WHO } from "./nights.js";
 import { SiteStore } from "./site.store.js";
 import type { Clash, DateRange, EntryDetail, EntryKind } from "./types.js";
 
@@ -50,7 +50,7 @@ export class EntriesStore {
   /** Everything that takes one of these nights in these rooms, or in the whole home when no rooms are given. */
   clashes({ stay, checkIn, checkOut, rooms, except }: ClashesQueryDto) {
     return this.db.query<Clash>(`
-      SELECT b.reference, ${KIND} AS kind, ${WHO} AS guest, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", ${ROOMS} AS rooms, b.block_reason AS reason
+      SELECT ${CLASH}
       FROM app.bookings b JOIN app.stays s ON s.id = b.stay_id LEFT JOIN app.profiles p ON p.id = b.profile_id
       WHERE s.slug = $1 AND ${takesNights("b")} AND b.check_in < $3::date AND b.check_out > $2::date AND b.reference IS DISTINCT FROM $5
         AND ($4::uuid[] IS NULL OR EXISTS (SELECT 1 FROM app.booking_rooms x WHERE x.booking_id = b.id AND x.room_id = ANY ($4::uuid[])))

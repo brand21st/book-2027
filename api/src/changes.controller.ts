@@ -1,16 +1,31 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
 import { ChangesGuard } from "./changes.guard.js";
-import { BlockDto, ClashesQueryDto, ConfirmDto, EditEntryDto, HoldDto, VersionDto } from "./dto.js";
+import { BlockDto, ClashesQueryDto, ConfirmDto, EditEntryDto, HoldDto, SaveRoomsDto, VersionDto } from "./dto.js";
 import { EntriesStore } from "./entries.store.js";
 import { LocalOnlyGuard } from "./local-only.guard.js";
+import { RoomsStore } from "./rooms.store.js";
 import { TODAY } from "./tokens.js";
 import { dtoPipe } from "./validation.js";
 
-/** What the owner can change: blocks, holds and their own bookings. */
+/** What the owner can change: blocks, holds, their own bookings, and the rooms in each home. */
 @Controller("admin")
 @UseGuards(LocalOnlyGuard, ChangesGuard)
 export class ChangesController {
-  constructor(@Inject(EntriesStore) private readonly entries: EntriesStore, @Inject(TODAY) private readonly today: () => string) {}
+  constructor(
+    @Inject(EntriesStore) private readonly entries: EntriesStore,
+    @Inject(RoomsStore) private readonly homes: RoomsStore,
+    @Inject(TODAY) private readonly today: () => string,
+  ) {}
+
+  @Get("stays/:slug/rooms")
+  rooms(@Param("slug") slug: string) {
+    return this.homes.rooms(slug);
+  }
+
+  @Put("stays/:slug/rooms")
+  saveRooms(@Param("slug") slug: string, @Body(dtoPipe(SaveRoomsDto)) input: SaveRoomsDto) {
+    return this.homes.save(slug, input, this.today());
+  }
 
   @Post("blocks")
   block(@Body(dtoPipe(BlockDto)) input: BlockDto) {
