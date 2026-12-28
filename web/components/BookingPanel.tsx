@@ -6,6 +6,8 @@ import { createContext, use, useEffect, useRef, useState, type FormEvent, type R
 import type { Booking, DateRange, Quote, User } from "../../api/src/types.ts";
 import { call } from "@/lib/call";
 import { nightsBetween, plural, rupees, shortDate } from "@/lib/format";
+import { datesGone } from "@/lib/taken";
+import { useFresh } from "@/lib/use-fresh";
 import Calendar from "./Calendar";
 
 interface Props { slug: string; price: number; maxGuests: number; maxNights: number; today: string; booked: DateRange[]; user: User | null; initial: { checkIn: string; checkOut: string; guests: number } }
@@ -36,6 +38,16 @@ function useBookingState({ initial, ...stay }: Props) {
     setQuote(null);
     setError("");
   };
+
+  // Their own new booking would look like someone else's, so nothing is checked while sending or once done.
+  const settled = sending || done !== null;
+  useFresh(settled);
+  const gone = !settled && datesGone(stay.booked, checkIn, checkOut);
+  useEffect(() => {
+    if (!gone) return;
+    change("", "");
+    setError("Some of those nights have just been taken. Please pick other dates.");
+  }, [gone]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

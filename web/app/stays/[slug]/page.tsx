@@ -15,6 +15,7 @@ import StayCard from "@/components/StayCard";
 import StayPhoto from "@/components/StayPhoto";
 import { getListing, getUser } from "@/lib/api";
 import { addDays, isLoved, landNames, plural, ratingText } from "@/lib/format";
+import { datesGone } from "@/lib/taken";
 import "./detail.css";
 
 const load = cache(getListing);
@@ -48,7 +49,7 @@ export default async function StayPage({ params, searchParams }: Props) {
   const { checkIn, checkOut } = query;
   // Only carry dates over from the search if they're still bookable here.
   const usable = isDate(checkIn) && isDate(checkOut) && checkIn >= stay.today && checkOut > checkIn && checkOut <= addDays(checkIn, stay.maxNights)
-    && !stay.booked.some((b) => b.checkIn < checkOut && b.checkOut > checkIn);
+    && !datesGone(stay.booked, checkIn, checkOut);
   const guests = Math.min(Math.max(Math.trunc(Number(query.guests)) || 1, 1), stay.guests);
 
   const { host } = stay;
