@@ -1,4 +1,5 @@
 import { createNestApp } from "./app.js";
+import { codeSender } from "./code-sender.js";
 import { todayInIndia } from "./dates.js";
 import { openLocal, openPg } from "./db.js";
 import { inApi } from "./env.js";
@@ -21,8 +22,10 @@ async function openDatabase() {
 }
 
 async function main() {
+  // Codes in this window are only for trying things out.
+  const sendCode = codeSender(process.env, process.argv.includes("--practice") && !production);
   const db = await openDatabase();
-  const app = await createNestApp(db, { logger: true, secure: production, admin: process.argv.includes("--admin") });
+  const app = await createNestApp(db, { logger: true, secure: production, admin: process.argv.includes("--admin"), sendCode });
   app.enableShutdownHooks();
   app.getHttpAdapter().getInstance().addHook("onClose", () => db.close());
   for (const signal of ["SIGINT", "SIGTERM"] as const) {

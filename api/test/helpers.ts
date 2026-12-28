@@ -22,9 +22,12 @@ export type TestApp = Awaited<ReturnType<typeof startApp>>;
 export async function startApp() {
   const db = await (await (template ??= filled())).clone();
   let today = "2027-01-01";
-  const app = await buildApp(db, { today: () => today, admin: true });
+  const sent: { phone: string; code: string }[] = [];
+  const app = await buildApp(db, { today: () => today, admin: true, sendCode: async (phone, code) => { sent.push({ phone, code }); } });
   return {
     db,
+    /** The codes guests would have got on WhatsApp. */
+    sent,
     inject: app.inject,
     setToday(iso: string) { today = iso; },
     async signUp(email: string) {

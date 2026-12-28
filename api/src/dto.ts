@@ -94,6 +94,17 @@ export class LogInDto {
   password!: string;
 }
 
+export class PhoneDto {
+  @IsString()
+  @MaxLength(30, { message: "Enter a 10-digit Indian mobile number." })
+  phone!: string;
+}
+
+export class ConfirmPhoneDto {
+  @Matches(/^\d{6}$/, { message: "Enter the six-digit code." })
+  code!: string;
+}
+
 export class DashboardQueryDto {
   @IsOptional()
   @Type(() => Number)

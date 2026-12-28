@@ -21,12 +21,13 @@ npm run build && npm start
 | `POST /api/bookings` | Reserve nights (login needed). Returns 409 if any are taken |
 | `GET /api/bookings` | The logged-in guest's bookings |
 | `POST /api/bookings/:reference/cancel` | Cancel your own booking, up to the day before check-in |
+| `GET /api/account/phone`, `POST /api/account/phone`, `POST /api/account/phone/confirm` | Your confirmed phone number, a code to confirm one, and the code sent back |
 | `POST /api/account`, `GET /api/account` | Sign up, and see who is logged in |
 | `POST /api/session`, `DELETE /api/session` | Log in and log out |
 | `GET /api/places` | States and landscape counts |
 | `GET /api/site` | Landing rows, tabs, footer and other wording |
 
-Settings (all optional): `DATABASE_URL`, `LOCAL_DB`, `PORT` and `HOST` for the API; `API_URL` for the site, set at build time and run time.
+Settings (all optional): `DATABASE_URL`, `LOCAL_DB`, `PORT` and `HOST` for the API; the `WHATSAPP_` settings for confirming phone numbers; `API_URL` for the site, set at build time and run time.
 In production, serve the site over HTTPS and run the API with `NODE_ENV=production` so login cookies are HTTPS-only.
 
 ## Database
@@ -43,7 +44,7 @@ Maps on stay pages come from OpenStreetMap, centred on the town.
 
 ## Admin panel
 
-`admin` is the owner's panel, on http://127.0.0.1:3200. `npm run dev` starts it with the rest. Today, Bookings and Calendar are built so far. Bookings made by guests can only be looked at.
+`admin` is the owner's panel, on http://127.0.0.1:3200. `npm run dev` starts it with the rest. Today, Bookings, Calendar and Guests are built so far. Bookings made by guests can only be looked at.
 
 **Calendar** shows a day, a week or a month, for all homes or one.
 
@@ -53,6 +54,14 @@ Maps on stay pages come from OpenStreetMap, centred on the town.
 - Click a home's name to give it rooms. Each room can then be blocked or held alone. While any room is taken, guests can't book the whole home, which is all the site sells.
 
 The database refuses any night that's already taken, so two people can't get the same one. Guests only see that a night isn't available, never why.
+
+**Guests** lists everyone who has an account or a booking, with their history, what their bookings are worth, and who comes back most.
+
+- **Loyalty levels** take a percentage off the nights once a guest has completed enough stays. You can change the levels or turn them off.
+- **One-off discounts** are for one guest with an account, as a percentage or an amount, and work for one booking. Cancelling that booking gives the discount back.
+- A guest gets the better of the two, never both, and sees it in the price before booking. Bookings already made keep their price.
+
+**Phone numbers:** a guest can confirm theirs in My bookings with a code sent on WhatsApp. Stays you booked for that number then count towards their level. Sending needs the `WHATSAPP_` settings in `api/.env.example`; until they're filled in, guests of the real site aren't asked. `npm run dev` runs in practice mode and prints the code in the API's window.
 
 **Putting this on the real site:** run `supabase db push` first, then put the new code live. The earlier code still works on the new tables, but this code doesn't work on the old ones.
 

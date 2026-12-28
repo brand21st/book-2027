@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
-import type { ListingDetail, ListingsResponse, MyBooking, PlacesResponse, SiteContent, User } from "../../api/src/types.ts";
+import type { ListingDetail, ListingsResponse, MyBooking, PhoneState, PlacesResponse, SiteContent, User } from "../../api/src/types.ts";
 
 const base = process.env.API_URL ?? "http://127.0.0.1:4100";
 
@@ -33,4 +33,5 @@ export const getUser = cache(async (): Promise<User | null> => {
   const result = await getAsGuest<User>("/account");
   return result.ok ? result.data : null;
 });
+export const getMyPhone = () => getAsGuest<PhoneState>("/account/phone");
 export const getMyBookings = () => getAsGuest<{ bookings: MyBooking[] }>("/bookings");

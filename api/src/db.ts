@@ -107,6 +107,10 @@ export const isOverlap = (error: unknown) =>
 export const isDiscountUsed = (error: unknown) =>
   codeOf(error) === "23505" && (error as { constraint?: string }).constraint === "discount_used_once";
 
+/** True when the database refused a phone number because another account has confirmed it. */
+export const isNumberTaken = (error: unknown) =>
+  codeOf(error) === "23505" && (error as { constraint?: string }).constraint === "profiles_by_phone";
+
 /** True when Postgres stopped this statement so that two waiting on each other could go on. Safe to try again. */
 export const isDeadlock = (error: unknown) => codeOf(error) === "40P01";
 

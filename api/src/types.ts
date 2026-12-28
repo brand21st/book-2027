@@ -81,6 +81,8 @@ export interface Booking extends Quote {
 }
 
 export interface User { id: string; name: string; email: string }
+/** A guest's confirmed phone number, and whether they can confirm one now. */
+export interface PhoneState { phone: string | null; available: boolean }
 
 export interface MyBooking extends DateRange {
   reference: string;
