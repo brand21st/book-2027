@@ -4,7 +4,7 @@ import { isLoved } from "./format";
 /** A stay with no reviews yet has no rating, and can't be loved until it does. */
 export const loved = (s: ListingCard) => s.rating !== null && isLoved({ rating: s.rating, reviewCount: s.reviewCount });
 
-const has = (pattern: RegExp) => (s: ListingCard) => s.amenities.some((a) => pattern.test(a));
+const has = (pattern: RegExp) => (s: ListingCard) => (s.amenities ?? []).some((a) => pattern.test(a));
 const isRoom = (s: ListingCard) => /room in a home/i.test(s.kind);
 const isUnusual = (s: ListingCard) => /houseboat|treehouse|tent|mud house|hut/i.test(s.kind);
 

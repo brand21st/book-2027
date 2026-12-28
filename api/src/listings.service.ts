@@ -16,7 +16,7 @@ const score = (l: Listing) => ({
 
 export const toCard = (l: Listing): ListingCard => ({
   slug: l.slug, name: l.name, place: l.place, state: l.state, land: l.land, kind: l.kind,
-  price: l.price, guests: l.guests, bedrooms: l.bedrooms, baths: l.baths, arrival: l.arrival, amenities: l.amenities, ...score(l),
+  price: l.price, guests: l.guests, bedrooms: l.bedrooms, baths: l.baths, arrival: l.arrival, amenities: l.amenities ?? [], ...score(l),
   cover: l.photos[0]!, photos: l.photos,
 });
 

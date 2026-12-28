@@ -17,7 +17,8 @@ export default function StayRow({ stay, trip, order }: { stay: ListingCard; trip
   const href = `/stays/${stay.slug}${trip && `?${trip}`}`;
   const dates = new URLSearchParams(trip);
   const nights = nightsBetween(dates.get("checkIn"), dates.get("checkOut"));
-  const extra = stay.amenities.length - SHOWN;
+  const amenities = stay.amenities ?? [];
+  const extra = amenities.length - SHOWN;
   return (
     <article className="stay-row" data-slug={stay.slug} style={{ "--i": Math.min(order, 5) } as CSSProperties}>
       <RowPhotos stay={stay} href={href} first={order === 0} />
@@ -33,7 +34,7 @@ export default function StayRow({ stay, trip, order }: { stay: ListingCard; trip
         <p className="r-way"><Icon name="pin" size={17} />{stay.arrival.time} from {stay.arrival.from}</p>
         <p className="quiet">Sleeps {stay.guests}, {plural(stay.bedrooms, "bedroom")}, {plural(stay.baths, "bathroom")}</p>
         <ul className="r-has">
-          {(all ? stay.amenities : stay.amenities.slice(0, SHOWN)).map((a) => <li key={a}><Icon name={amenityIcon(a)} size={18} />{a}</li>)}
+          {(all ? amenities : amenities.slice(0, SHOWN)).map((a) => <li key={a}><Icon name={amenityIcon(a)} size={18} />{a}</li>)}
           {extra > 0 && <li><button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show less" : `${extra} more`}</button></li>}
         </ul>
         <div className="r-foot">

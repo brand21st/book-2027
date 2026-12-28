@@ -13,7 +13,7 @@ const list = async (query: string) => (await app.inject(`/api/listings?${query}`
 
 test("lists and filters stays", async () => {
   assert.equal((await list("")).length, listings.length);
-  assert.ok((await list("")).every((l) => Array.isArray(l.photos) && l.photos.length > 0));
+  assert.ok((await list("")).every((l) => Array.isArray(l.photos) && l.photos.length > 0 && Array.isArray(l.amenities)));
   assert.ok((await list("land=hills")).every((l) => l.land === "hills"));
   assert.ok((await list("guests=6")).every((l) => l.guests >= 6));
   const prices = (await list("sort=price-low")).map((l) => l.price);
