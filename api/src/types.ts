@@ -34,8 +34,9 @@ export interface Listing {
 }
 
 export interface ListingCard extends Pick<Listing,
-  "slug" | "name" | "place" | "state" | "land" | "kind" | "price" | "guests" | "bedrooms" | "arrival"> {
-  rating: number;
+  "slug" | "name" | "place" | "state" | "land" | "kind" | "price" | "guests" | "bedrooms" | "baths" | "arrival" | "amenities"> {
+  /** Null until someone has left a review. */
+  rating: number | null;
   reviewCount: number;
   cover: Photo;
   photos: Photo[];
@@ -45,8 +46,10 @@ export interface ListingCard extends Pick<Listing,
 export interface DateRange { checkIn: string; checkOut: string }
 
 export interface ListingDetail extends Listing {
-  rating: number;
+  rating: number | null;
   reviewCount: number;
+  /** Roughly where the stay is. */
+  map: { lat: number; lng: number } | null;
   today: string;
   booked: DateRange[];
   similar: ListingCard[];
@@ -68,7 +71,7 @@ export interface Booking extends Quote {
   name: string;
 }
 
-export interface User { id: number; name: string; email: string }
+export interface User { id: string; name: string; email: string }
 
 export interface MyBooking extends DateRange {
   reference: string;

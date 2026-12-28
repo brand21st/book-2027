@@ -1,4 +1,4 @@
-import type { Photo } from "./types.js";
+import type { Photo } from "../types.js";
 
 // Stock photos from Unsplash and Pexels. The homes themselves are invented, so
 // outdoor photos show the area around a stay and are captioned that way.

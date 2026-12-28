@@ -1,6 +1,6 @@
-import type { Land, Listing, Review } from "./types.js";
+import type { Land, Listing, Review } from "../types.js";
 
-// Sample data, continued from data.ts. Every home, host and review here is invented.
+// Sample data, continued from stays.ts. Every home, host and review here is invented.
 const review = (name: string, month: string, stars: number, text: string): Review => ({ name, month: `${month} 2026`, stars, text });
 
 const at = (land: Land, place: string, state: string, from: string, time: string) => ({ land, place, state, arrival: { from, time } });

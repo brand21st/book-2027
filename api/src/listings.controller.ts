@@ -44,8 +44,8 @@ export class ListingsController {
 
   @Get("bookings")
   @UseGuards(AuthGuard)
-  bookings(@CurrentUser() user: User) {
-    return { bookings: this.listings.mine(user) };
+  async bookings(@CurrentUser() user: User) {
+    return { bookings: await this.listings.mine(user) };
   }
 
   @Post("bookings/:reference/cancel")

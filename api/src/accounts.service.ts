@@ -1,9 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { FastifyReply } from "fastify";
+import { AccountsStore, SESSION_DAYS } from "./accounts.store.js";
 import { HttpError } from "./errors.js";
 import { checkPassword, hashPassword } from "./passwords.js";
-import { SESSION_DAYS, type Store } from "./store.js";
-import { COOKIE_SECURE, SESSION_COOKIE, STORE } from "./tokens.js";
+import { COOKIE_SECURE, SESSION_COOKIE } from "./tokens.js";
 import type { User } from "./types.js";
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -14,7 +14,7 @@ export class AccountsService {
   private readonly tries = new Map<string, number[]>();
 
   constructor(
-    @Inject(STORE) private readonly store: Store,
+    @Inject(AccountsStore) private readonly store: AccountsStore,
     @Inject(COOKIE_SECURE) private readonly secure: boolean,
   ) {}
 
@@ -26,17 +26,18 @@ export class AccountsService {
     return email.trim().toLowerCase();
   }
 
-  logIn(reply: FastifyReply, user: User) {
-    return reply.setCookie(SESSION_COOKIE, this.store.startSession(user.id), {
+  // Never return the reply from an async function: it only settles once the response is sent.
+  async logIn(reply: FastifyReply, user: User) {
+    reply.setCookie(SESSION_COOKIE, await this.store.startSession(user.id), {
       ...this.cookieOptions(),
       maxAge: SESSION_DAYS * 86_400,
     });
   }
 
   async signUp(reply: FastifyReply, input: { name: string; email: string; password: string }) {
-    const user = this.store.addUser(input.name.trim(), this.tidy(input.email), await hashPassword(input.password));
+    const user = await this.store.add(input.name.trim(), this.tidy(input.email), await hashPassword(input.password));
     if (!user) throw new HttpError(409, "There's already an account with that email. Try logging in.");
-    this.logIn(reply, user);
+    await this.logIn(reply, user);
     return user;
   }
 
@@ -48,15 +49,15 @@ export class AccountsService {
     recent.push(now);
     this.tries.set(key, recent);
 
-    const found = this.store.findLogin(key);
+    const found = await this.store.findLogin(key);
     const right = await checkPassword(password, found?.password);
     if (!found || !right) throw new HttpError(401, "That email and password don't match.");
-    this.logIn(reply, found.user);
+    await this.logIn(reply, found.user);
     return found.user;
   }
 
-  logOut(reply: FastifyReply, token?: string) {
-    if (token) this.store.endSession(token);
-    return reply.clearCookie(SESSION_COOKIE, this.cookieOptions());
+  async logOut(reply: FastifyReply, token?: string) {
+    if (token) await this.store.endSession(token);
+    reply.clearCookie(SESSION_COOKIE, this.cookieOptions());
   }
 }

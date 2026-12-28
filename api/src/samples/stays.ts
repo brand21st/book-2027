@@ -1,6 +1,6 @@
-import { moreListings } from "./more-listings.js";
+import { moreListings } from "./more-stays.js";
 import { photosFor } from "./photos.js";
-import type { Listing } from "./types.js";
+import type { Listing } from "../types.js";
 
 // Sample data. Every home, host and review here is invented.
 const homes: Omit<Listing, "photos">[] = [

@@ -1,9 +1,9 @@
 import "reflect-metadata";
 import { todayInIndia } from "./dates.js";
-import type { Store } from "./store.js";
+import type { Db } from "./db.js";
 
 export async function createNestApp(
-  store: Store,
+  db: Db,
   options: { today?: () => string; secure?: boolean; logger?: boolean } = {},
 ) {
   const cookieMod = await import("@fastify/cookie");
@@ -16,7 +16,7 @@ export async function createNestApp(
   const adapter = new FastifyAdapter({ logger: Boolean(options.logger) });
   const app = await NestFactory.create(
     AppModule.forRoot({
-      store,
+      db,
       today: options.today ?? todayInIndia,
       secure: options.secure ?? false,
     }),
@@ -30,8 +30,8 @@ export async function createNestApp(
 }
 
 /** Fastify-like app with inject(), used by tests. */
-export async function buildApp(store: Store, options: { today?: () => string; secure?: boolean; logger?: boolean } = {}) {
-  const nest = await createNestApp(store, options);
+export async function buildApp(db: Db, options: { today?: () => string; secure?: boolean; logger?: boolean } = {}) {
+  const nest = await createNestApp(db, options);
   await nest.init();
   const fastify = nest.getHttpAdapter().getInstance();
   await fastify.ready();

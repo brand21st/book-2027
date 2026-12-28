@@ -1,5 +1,6 @@
 import { Catch, NotFoundException, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { isUnreachable } from "./db.js";
 import { HttpError } from "./errors.js";
 
 @Catch()
@@ -19,6 +20,9 @@ export class HttpFilter implements ExceptionFilter {
     }
 
     request.log?.error(exception);
+    if (isUnreachable(exception)) {
+      return reply.status(503).send({ error: "We can't reach the booking service right now. Please try again in a minute." });
+    }
     return reply.status(500).send({ error: "Something went wrong on our side." });
   }
 }

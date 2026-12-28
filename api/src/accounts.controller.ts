@@ -32,7 +32,7 @@ export class AccountsController {
 
   @Delete("session")
   @HttpCode(204)
-  logOut(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    this.accounts.logOut(reply, request.cookies?.[SESSION_COOKIE]);
+  async logOut(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    await this.accounts.logOut(reply, request.cookies?.[SESSION_COOKIE]);
   }
 }

@@ -1,33 +1,36 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { listings } from "./data.js";
+import { BookingsStore } from "./bookings.store.js";
 import { nightsBetween } from "./dates.js";
 import { HttpError } from "./errors.js";
-import type { Store } from "./store.js";
-import { STORE, TODAY } from "./tokens.js";
+import { StaysStore } from "./stays.store.js";
+import { TODAY } from "./tokens.js";
 import { LANDS, type Land, type Listing, type ListingCard, type ListingDetail, type MyBooking, type PlacesResponse, type Quote, type User } from "./types.js";
 
 const MAX_NIGHTS = 30;
 const SERVICE_RATE = 0.08;
+const NO_STAY = "We couldn't find that stay.";
 
 const score = (l: Listing) => ({
-  rating: Math.round((l.reviews.reduce((sum, r) => sum + r.stars, 0) / l.reviews.length) * 10) / 10,
+  rating: l.reviews.length ? Math.round((l.reviews.reduce((sum, r) => sum + r.stars, 0) / l.reviews.length) * 10) / 10 : null,
   reviewCount: l.reviews.length,
 });
 
 export const toCard = (l: Listing): ListingCard => ({
   slug: l.slug, name: l.name, place: l.place, state: l.state, land: l.land, kind: l.kind,
-  price: l.price, guests: l.guests, bedrooms: l.bedrooms, arrival: l.arrival, ...score(l),
+  price: l.price, guests: l.guests, bedrooms: l.bedrooms, baths: l.baths, arrival: l.arrival, amenities: l.amenities, ...score(l),
   cover: l.photos[0]!, photos: l.photos,
 });
 
 @Injectable()
 export class ListingsService {
   constructor(
-    @Inject(STORE) private readonly store: Store,
+    @Inject(StaysStore) private readonly stays: StaysStore,
+    @Inject(BookingsStore) private readonly bookings: BookingsStore,
     @Inject(TODAY) private readonly today: () => string,
   ) {}
 
-  places(): PlacesResponse {
+  async places(): Promise<PlacesResponse> {
+    const listings = await this.stays.live();
     return {
       places: [...new Set(listings.map((l) => l.state))].sort(),
       lands: Object.fromEntries(LANDS.map((land) => [land, listings.filter((l) => l.land === land).length])) as Record<Land, number>,
@@ -42,66 +45,67 @@ export class ListingsService {
     return nights;
   }
 
-  find(slug: string) {
-    const listing = listings.find((l) => l.slug === slug);
-    if (!listing) throw new HttpError(404, "We couldn't find that stay.");
+  async find(slug: string) {
+    const listing = await this.stays.find(slug);
+    if (!listing) throw new HttpError(404, NO_STAY);
     return listing;
   }
 
-  quote(slug: string, checkIn: string, checkOut: string): Quote {
-    const l = this.find(slug);
+  async quote(slug: string, checkIn: string, checkOut: string) {
+    return this.price(await this.find(slug), checkIn, checkOut);
+  }
+
+  private price(l: Listing, checkIn: string, checkOut: string): Quote {
     const nights = this.checkDates(checkIn, checkOut);
     const subtotal = nights * l.price;
     const service = Math.round(subtotal * SERVICE_RATE);
     return { checkIn, checkOut, nights, nightly: l.price, subtotal, cleaning: l.cleaning, service, total: subtotal + l.cleaning + service };
   }
 
-  list(query: { land?: Land; place?: string; guests?: number; checkIn?: string; checkOut?: string; sort?: string }) {
+  async list(query: { land?: Land; place?: string; guests?: number; checkIn?: string; checkOut?: string; sort?: string }) {
     const { land, place, guests, checkIn, checkOut, sort = "featured" } = query;
     const now = this.today();
     let busy = new Set<string>();
     if (checkIn || checkOut) {
       if (!checkIn || !checkOut) throw new HttpError(400, "Choose both a check-in and a check-out date.");
       this.checkDates(checkIn, checkOut);
-      busy = this.store.busyListings(checkIn, checkOut);
+      busy = await this.bookings.busyStays(checkIn, checkOut);
     }
-    const cards = listings
+    const cards = (await this.stays.live())
       .filter((l) => (!land || l.land === land) && (!place || l.state === place) && (!guests || l.guests >= guests) && !busy.has(l.slug))
       .map(toCard);
     if (sort === "price-low") cards.sort((a, b) => a.price - b.price);
     if (sort === "price-high") cards.sort((a, b) => b.price - a.price);
-    if (sort === "rating") cards.sort((a, b) => b.rating - a.rating);
+    if (sort === "rating") cards.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     return { today: now, listings: cards };
   }
 
-  detail(slug: string): ListingDetail {
-    const listing = this.find(slug);
+  async detail(slug: string): Promise<ListingDetail> {
     const now = this.today();
+    const listings = await this.stays.live();
+    const listing = listings.find((l) => l.slug === slug);
+    if (!listing) throw new HttpError(404, NO_STAY);
     const others = listings.filter((l) => l !== listing);
     const similar = [...others.filter((l) => l.land === listing.land), ...others.filter((l) => l.land !== listing.land)];
-    return { ...listing, ...score(listing), today: now, booked: this.store.booked(listing.slug, now), similar: similar.slice(0, 3).map(toCard) };
+    const { id, ...shown } = listing;
+    return { ...shown, ...score(listing), today: now, booked: await this.bookings.booked(id, now), similar: similar.slice(0, 3).map(toCard) };
   }
 
-  book(user: User, input: { listing: string; checkIn: string; checkOut: string; guests: number }) {
-    const listing = this.find(input.listing);
+  async book(user: User, input: { listing: string; checkIn: string; checkOut: string; guests: number }) {
+    const listing = await this.find(input.listing);
     if (input.guests > listing.guests) throw new HttpError(400, `This stay sleeps up to ${listing.guests}.`);
-    const booking = this.store.book({ listing: listing.slug, guests: input.guests, user, quote: this.quote(listing.slug, input.checkIn, input.checkOut) });
+    const booking = await this.bookings.book({ stayId: listing.id, slug: listing.slug, guests: input.guests, user, quote: this.price(listing, input.checkIn, input.checkOut) });
     if (!booking) throw new HttpError(409, "Some of those nights have just been taken. Please pick other dates.");
     return booking;
   }
 
-  mine(user: User): MyBooking[] {
-    const now = this.today();
-    return this.store.bookingsOf(user.id).map(({ cancelled, listing: slug, ...b }) => {
-      const { name, place, state, land, kind, photos } = this.find(slug);
-      const status = cancelled ? "cancelled" : b.checkIn > now ? "upcoming" : b.checkOut > now ? "current" : "past";
-      return { ...b, listing: { slug, name, place, state, land, kind, cover: photos[0]! }, nights: nightsBetween(b.checkIn, b.checkOut), status };
-    });
+  mine(user: User): Promise<MyBooking[]> {
+    return this.bookings.of(user.id, this.today());
   }
 
-  cancel(user: User, reference: string) {
-    const cancelled = this.store.cancel(reference, user.id, this.today());
-    const booking = this.mine(user).find((b) => b.reference === reference);
+  async cancel(user: User, reference: string) {
+    const cancelled = await this.bookings.cancel(reference, user.id, this.today());
+    const booking = (await this.mine(user)).find((b) => b.reference === reference);
     if (!booking) throw new HttpError(404, "We couldn't find that booking.");
     if (!cancelled) throw new HttpError(409, booking.status === "cancelled" ? "This booking is already cancelled." : "This stay has already started, so it can't be cancelled here.");
     return booking;
