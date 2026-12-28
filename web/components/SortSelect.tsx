@@ -1,20 +1,10 @@
-"use client";
+import { sorts, type Sort } from "@/lib/filters";
 
-import { useRouter } from "next/navigation";
-
-export default function SortSelect({ value, query }: { value: string; query: string }) {
-  const router = useRouter();
+export default function SortSelect({ value, onChange }: { value: Sort; onChange: (next: Sort) => void }) {
   return (
     <label className="sort">Sort by
-      <select value={value} onChange={(e) => {
-        const next = new URLSearchParams(query);
-        next.set("sort", e.target.value);
-        router.push(`/?${next}#stays`, { scroll: false });
-      }}>
-        <option value="featured">Our order</option>
-        <option value="price-low">Price, low to high</option>
-        <option value="price-high">Price, high to low</option>
-        <option value="rating">Guest rating</option>
+      <select value={value} onChange={(e) => onChange(e.target.value as Sort)}>
+        {Object.entries(sorts).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select>
     </label>
   );

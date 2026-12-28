@@ -19,7 +19,7 @@ export default function Header({ tabs, user, places, today }: { tabs: SiteConten
 
   const tab = (next?: string) => {
     const q = new URLSearchParams(params);
-    q.delete("show");
+    for (const key of ["show", "town", "min", "max"]) q.delete(key);
     if (next) q.set("land", next); else q.delete("land");
     return q.size ? `/?${q}` : "/";
   };
