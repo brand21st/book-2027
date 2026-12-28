@@ -3,7 +3,7 @@ import { allowed, mayPass } from "@/lib/changes";
 const base = process.env.API_URL ?? "http://127.0.0.1:4100";
 const say = (status: number, error: string) => Response.json({ error }, { status });
 
-/** Passes the calendar's changes on to the API, with the header that shows they came from the owner's panel. */
+/** Passes the owner's changes on to the API, with the header that shows they came from the owner's panel. */
 async function pass(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   const { method, headers } = request;
@@ -18,7 +18,7 @@ async function pass(request: Request, { params }: { params: Promise<{ path: stri
     return new Response(res.body, { status: res.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   } catch (error) {
     // A change that timed out may still have gone through.
-    return say(503, (error as Error).name === "TimeoutError" ? "The booking API took too long. Check the calendar before you try again." : "The booking API isn't answering. Nothing was changed.");
+    return say(503, (error as Error).name === "TimeoutError" ? "The booking API took too long. Reload the page to see whether it was saved before you try again." : "The booking API isn't answering. Nothing was changed.");
   }
 }
 

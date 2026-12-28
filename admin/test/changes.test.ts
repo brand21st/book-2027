@@ -29,6 +29,11 @@ test("only the calendar's own routes are passed on", () => {
     .map(([method, ...path]) => allowed(method!, path)), Array(7).fill(false));
 });
 
+test("guest discounts and loyalty levels are passed on, and nothing else about guests", () => {
+  assert.deepEqual([["POST", "guests", "a-1b", "discounts"], ["POST", "discounts", "1b-2c", "remove"], ["PUT", "loyalty"]].map(([method, ...path]) => allowed(method!, path)), Array(3).fill(true));
+  assert.deepEqual([["GET", "guests"], ["GET", "guests", "a-1b"], ["DELETE", "discounts", "1b"], ["POST", "guests", "..", "discounts"], ["POST", "loyalty"]].map(([method, ...path]) => allowed(method!, path)), Array(5).fill(false));
+});
+
 test("pages open only at this computer's own address", () => {
   assert.deepEqual(["127.0.0.1:3200", "localhost:3200", "localhost"].map(onThisComputer), [true, true, true]);
   assert.deepEqual(["evil.example", "evil.example:3200", "localhost.evil.example", "192.168.1.5:3200", "", null].map(onThisComputer), Array(6).fill(false));

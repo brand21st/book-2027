@@ -63,10 +63,12 @@ export interface Quote extends DateRange {
   subtotal: number;
   cleaning: number;
   service: number;
+  /** Already taken off the total. */
+  discount: { amount: number; label: string } | null;
   total: number;
 }
 
-export type Price = Omit<Quote, "checkIn" | "checkOut">;
+export type Price = Omit<Quote, "checkIn" | "checkOut" | "discount">;
 
 /** What a card shows: the searched nights, or the next free weekend. Without a free weekend, both dates are null. */
 export interface Offer extends Price { checkIn: string | null; checkOut: string | null }
@@ -86,6 +88,8 @@ export interface MyBooking extends DateRange {
   guests: number;
   nights: number;
   total: number;
+  /** What the guest saved. */
+  discount: number;
   status: "upcoming" | "current" | "past" | "cancelled";
 }
 
@@ -161,9 +165,89 @@ export interface AdminBookingDetail extends AdminBooking {
   subtotal: number;
   cleaning: number;
   service: number;
+  discount: number;
+  discountLabel: string | null;
+  /** Their page under Guests. Null when nobody is named. */
+  guestKey: string | null;
   isDemo: boolean;
   /** Whether the stay's page can be opened on the guest site. */
   live: boolean;
+}
+
+/** A loyalty level. It starts once a guest has completed this many stays. */
+export interface LoyaltyTier { name: string; stays: number; percent: number }
+export interface Loyalty { on: boolean; tiers: LoyaltyTier[] }
+/** version is sent back with a change, so one made in another tab isn't lost. */
+export interface SavedLoyalty extends Loyalty { version: string }
+
+export const DISCOUNT_KINDS = ["percent", "amount"] as const;
+export type DiscountKind = (typeof DISCOUNT_KINDS)[number];
+/** A one-off discount the owner gave, good for one booking. */
+export interface GivenDiscount {
+  id: string;
+  kind: DiscountKind;
+  value: number;
+  label: string;
+  expiresOn: string | null;
+  /** The booking it was used for. */
+  usedBy: string | null;
+  state: "open" | "used" | "ended" | "removed";
+}
+
+/** repeat: two or more bookings. coming: staying now or still to arrive. none: signed up but nothing booked. */
+export const GUEST_GROUPS = ["all", "repeat", "coming", "none"] as const;
+export type GuestGroup = (typeof GUEST_GROUPS)[number];
+export const GUEST_SORTS = ["value", "stays", "recent", "name"] as const;
+export type GuestSort = (typeof GUEST_SORTS)[number];
+
+/** One person, whether they have an account or the owner booked for them. Cancelled bookings only count as cancelled. */
+export interface AdminGuest {
+  key: string;
+  /** False when they're known only from bookings the owner made. */
+  account: boolean;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  /** Completed. */
+  stays: number;
+  /** Staying now or still to come. */
+  coming: number;
+  cancelled: number;
+  /** Nights of completed stays. */
+  nights: number;
+  /** What their bookings add up to, not money received. */
+  value: number;
+  /** The part of value from completed stays. */
+  doneValue: number;
+  /** What discounts have taken off. */
+  saved: number;
+  lastStay: string | null;
+  nextStay: string | null;
+  /** The day they signed up. */
+  joined: string | null;
+  tier: LoyaltyTier | null;
+}
+export interface GuestSummary { booked: number; repeat: number; value: number; repeatValue: number; saved: number; openDiscounts: number }
+export interface AdminGuestPage {
+  guests: AdminGuest[];
+  /** The five whose bookings are worth most, whatever is searched for. */
+  top: AdminGuest[];
+  total: number;
+  page: number;
+  pages: number;
+  counts: Record<GuestGroup, number>;
+  summary: GuestSummary;
+  loyalty: SavedLoyalty;
+}
+export interface GuestStay extends DateRange { reference: string; kind: EntryKind; state: BookingState; total: number; discount: number; stay: string; place: string }
+export interface AdminGuestDetail extends AdminGuest {
+  today: string;
+  loyaltyOn: boolean;
+  /** The level after theirs. */
+  next: LoyaltyTier | null;
+  /** Latest arrival first. */
+  history: GuestStay[];
+  discounts: GivenDiscount[];
 }
 
 export const BLOCK_REASONS = ["repairs", "own_use", "booked_elsewhere", "other"] as const;

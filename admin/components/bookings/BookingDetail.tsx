@@ -37,10 +37,10 @@ export default function BookingDetail({ booking: b }: { booking: AdminBookingDet
       <Block title={hold ? "Held for" : "Guest"}>
         {b.guest ? (
           <dl>
-            <Line label="Name">{b.guest}</Line>
+            <Line label="Name">{b.guestKey && !hold ? <Link className={link} href={address("/guests", { guest: b.guestKey })} prefetch={false}>{b.guest}</Link> : b.guest}</Line>
             {b.email && <Line label="Email">{b.isDemo ? b.email : <a className={link} href={`mailto:${b.email}`}>{b.email}</a>}</Line>}
             <Line label="Phone">{b.phone ? <a className={link} href={`tel:${b.phone.replace(/[^+\d]/g, "")}`}>{b.phone}</a> : "Not given"}</Line>
-            {b.kind === "guest" && <Line label="Other bookings">{b.otherBookings ? <Link className={link} href={address("/bookings", { q: b.guest })} prefetch={false}>{b.otherBookings}</Link> : "None"}</Line>}
+            {b.kind === "guest" && <Line label="Other bookings">{b.otherBookings || "None"}</Line>}
           </dl>
         ) : <p>No guest account is linked to this booking.</p>}
       </Block>
@@ -48,7 +48,7 @@ export default function BookingDetail({ booking: b }: { booking: AdminBookingDet
       {b.kind === "own" && <Block title="Price"><dl><div className="flex items-baseline justify-between text-base font-semibold"><dt>Agreed total</dt><dd className="tabular-nums">{rupees(b.total)}</dd></div></dl></Block>}
       {b.kind === "guest" && <Block title="Price">
         <dl>
-          <Line label={`${rupees(b.nightly)} × ${plural(nights, "night")}`}>{rupees(b.subtotal)}</Line><Line label="Cleaning">{rupees(b.cleaning)}</Line><Line label="Service fee">{rupees(b.service)}</Line>
+          <Line label={`${rupees(b.nightly)} × ${plural(nights, "night")}`}>{rupees(b.subtotal)}</Line>{b.discount > 0 && <Line label={b.discountLabel ?? "Discount"}>−{rupees(b.discount)}</Line>}<Line label="Cleaning">{rupees(b.cleaning)}</Line><Line label="Service fee">{rupees(b.service)}</Line>
           <div className="mt-1.5 flex items-baseline justify-between border-t pt-2.5 text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{rupees(b.total)}</dd></div>
         </dl>
         <p className="mt-2 text-xs text-muted-foreground">Nothing has been charged. Payments aren't switched on yet.</p>

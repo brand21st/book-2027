@@ -20,6 +20,7 @@ export const shortMonth = (month: string) => date(`${month}-01`, { month: "short
 export const longMonth = (month: string) => date(`${month}-01`, { month: "long", year: "numeric" });
 export const weekday = (iso: string) => date(iso, { weekday: "short", day: "numeric", month: "short" });
 export const fullDate = (iso: string) => date(iso, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+export const dayMonthYear = (iso: string) => date(iso, { day: "numeric", month: "short", year: "numeric" });
 /** From the API's Indian date and time, 2026-12-28T14:05. */
 export const timestamp = (at: string) => `${date(at.slice(0, 10), { day: "numeric", month: "short", year: "numeric" })}, ${at.slice(11)}`;
 const thisYear = () => new Intl.DateTimeFormat("en", { timeZone: "Asia/Kolkata", year: "numeric" }).format(new Date());

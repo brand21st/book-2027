@@ -6,6 +6,8 @@ const GUESTS = [
   "Meera Nair", "Arjun Rao", "Kavya Iyer", "Rohan Mehta", "Sana Qureshi", "Dev Patel", "Ananya Bose", "Vikram Shetty", "Priya Menon", "Farhan Ali", "Nisha Kulkarni", "Joel D'Souza",
   "Tara Singh", "Imran Sheikh", "Lakshmi Reddy", "Karan Malhotra", "Divya Krishnan", "Neel Banerjee", "Aditi Joshi", "Samuel Thomas", "Ritu Chauhan", "Harsh Vardhan", "Pooja Desai", "Zoya Khan",
 ];
+/** The same first and last names in other pairs, so there are plenty of guests who came once or twice. */
+const MORE_GUESTS = [1, 6, 11, 16, 21, 2, 7].flatMap((step) => GUESTS.map((name, i) => `${name.split(" ")[0]} ${GUESTS[(i + step) % GUESTS.length]!.split(" ")[1]}`));
 const DAYS_BACK = 125;
 
 /** The same number every time, spread out enough to look unplanned. */
@@ -66,4 +68,21 @@ export async function fillSampleBookings(db: Db, today: string) {
       total = x.subtotal + x.cleaning + round(x.subtotal * $2::numeric / 100), guests = x.guests, profile_id = coalesce(b.profile_id, x.profile_id),
       created_at = x.created_at, cancelled_at = CASE WHEN b.status = 'cancelled' THEN x.created_at + interval '1 day' END
     FROM priced x WHERE x.id = b.id`, [GUESTS.length, DEFAULT_SITE.booking.servicePercent]);
+  await spreadGuests(db);
+}
+
+/** Shares the samples out so a few guests return often and most came once or twice. Done once, and only between invented guests. */
+async function spreadGuests(db: Db) {
+  const added = await db.query(`
+    INSERT INTO app.profiles (name, email)
+    SELECT name, 'guest-' || $2::int + n || '@sample.invalid' FROM unnest($1::text[]) WITH ORDINALITY AS g (name, n)
+    ON CONFLICT (email) DO NOTHING RETURNING id`, [MORE_GUESTS, GUESTS.length]);
+  if (!added.length) return;
+  await db.query(`
+    UPDATE app.bookings b SET profile_id = p.id
+    FROM app.bookings o
+    JOIN app.profiles old ON old.id = o.profile_id AND old.email LIKE 'guest-%@sample.invalid'
+    CROSS JOIN LATERAL (SELECT 1 + floor($1::int * power((hashtext(o.reference || '-who') & 65535) / 65536.0, 1.4))::int AS n) pick
+    JOIN app.profiles p ON p.email = 'guest-' || pick.n || '@sample.invalid'
+    WHERE o.id = b.id AND o.is_demo`, [GUESTS.length + MORE_GUESTS.length]);
 }

@@ -38,7 +38,7 @@ export default async function BookingsPage() {
                     {b.status === "current" && <p>You're staying here now.</p>}
                     {b.status === "upcoming" && <CancelBooking reference={b.reference} name={b.listing.name} />}
                   </div>
-                  <div className="trip-side"><strong>{rupees(b.total)}</strong><span className="quiet">{b.reference}</span></div>
+                  <div className="trip-side"><strong>{rupees(b.total)}</strong>{b.discount > 0 && <span className="quiet">You saved {rupees(b.discount)}</span>}<span className="quiet">{b.reference}</span></div>
                 </li>
               ))}</ul>
             </section>

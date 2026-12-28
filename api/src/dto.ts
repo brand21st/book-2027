@@ -1,7 +1,7 @@
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { IsIsoDate } from "./iso-date.js";
-import { BLOCK_REASONS, BOOKING_STATES, LANDS, type BlockReason, type BookingState, type Land } from "./types.js";
+import { BLOCK_REASONS, BOOKING_STATES, DISCOUNT_KINDS, GUEST_GROUPS, GUEST_SORTS, LANDS, type BlockReason, type BookingState, type DiscountKind, type GuestGroup, type GuestSort, type Land } from "./types.js";
 
 /** The dates and party a guest is searching for. */
 export class TripQueryDto {
@@ -60,6 +60,11 @@ export class CreateBookingDto {
   @Min(1)
   @Max(20)
   guests!: number;
+
+  /** The total the guest was shown. If it has changed since, they're asked again. */
+  @IsOptional()
+  @IsInt()
+  total?: number;
 }
 
 export class SignUpDto {
@@ -336,4 +341,81 @@ export class SaveRoomsDto extends VersionDto {
   @ValidateNested({ each: true })
   @Type(() => RoomDto)
   rooms!: RoomDto[];
+}
+
+export class AdminGuestsQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(GUEST_GROUPS)
+  group?: GuestGroup;
+
+  @IsOptional()
+  @IsIn(GUEST_SORTS)
+  sort?: GuestSort;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100_000)
+  page?: number;
+}
+
+const VALUE = { message: "Say how much to take off, in whole numbers." };
+
+export class GiveDiscountDto {
+  @IsIn(DISCOUNT_KINDS)
+  kind!: DiscountKind;
+
+  @IsInt(VALUE)
+  @Min(1, VALUE)
+  @Max(1_000_000, { message: "Keep the discount under \u20b910,00,000." })
+  value!: number;
+
+  /** The guest sees this. */
+  @IsOptional()
+  @IsString()
+  @Trim()
+  @MaxLength(60, { message: "Keep the wording under 60 characters." })
+  label?: string;
+
+  @IsOptional()
+  @IsIsoDate()
+  @Matches(/^20/, { message: "Pick a last day before 2100." })
+  expiresOn?: string;
+}
+
+const STAYS = { message: "Each level needs between 1 and 1,000 completed stays." };
+const PERCENT = { message: "Each level can take off between 1% and 50%." };
+
+class LoyaltyTierDto {
+  @Trim()
+  @Length(1, 30, { message: "Give each level a name of up to 30 characters." })
+  name!: string;
+
+  @IsInt(STAYS)
+  @Min(1, STAYS)
+  @Max(1000, STAYS)
+  stays!: number;
+
+  @IsInt(PERCENT)
+  @Min(1, PERCENT)
+  @Max(50, PERCENT)
+  percent!: number;
+}
+
+export class SaveLoyaltyDto extends VersionDto {
+  @IsBoolean()
+  on!: boolean;
+
+  @IsArray()
+  @ArrayNotEmpty({ message: "Keep at least one level, or switch loyalty off." })
+  @ArrayMaxSize(5, { message: "There can be up to 5 levels." })
+  @ValidateNested({ each: true })
+  @Type(() => LoyaltyTierDto)
+  tiers!: LoyaltyTierDto[];
 }

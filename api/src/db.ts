@@ -103,6 +103,10 @@ const codeOf = (error: unknown) => String((error as { code?: unknown } | null)?.
 export const isOverlap = (error: unknown) =>
   codeOf(error) === "23P01" && (error as { constraint?: string }).constraint === "no_double_booking";
 
+/** True when the database refused a booking because its one-off discount already went on another. */
+export const isDiscountUsed = (error: unknown) =>
+  codeOf(error) === "23505" && (error as { constraint?: string }).constraint === "discount_used_once";
+
 /** True when Postgres stopped this statement so that two waiting on each other could go on. Safe to try again. */
 export const isDeadlock = (error: unknown) => codeOf(error) === "40P01";
 

@@ -67,7 +67,7 @@ export class AdminStore {
   async booking(today: string, reference: string): Promise<AdminBookingDetail | null> {
     const [booking] = await this.db.query<AdminBookingDetail>(`
       SELECT ${COLUMNS}, p.email, coalesce(p.phone, b.contact_phone) AS phone, b.note, ${indiaTime("b.created_at")} AS "bookedAt", ${indiaTime("b.cancelled_at")} AS "cancelledAt",
-        b.nightly, b.subtotal, b.cleaning, b.service, b.is_demo AS "isDemo", s.status = 'live' AS live,
+        b.nightly, b.subtotal, b.cleaning, b.service, b.discount, b.discount_label AS "discountLabel", (SELECT g.key FROM app.booking_guests g WHERE g.booking_id = b.id) AS "guestKey", b.is_demo AS "isDemo", s.status = 'live' AS live,
         (SELECT count(*)::int FROM app.bookings o WHERE o.profile_id = b.profile_id AND o.id <> b.id AND o.status IN ('held', 'confirmed', 'cancelled')) AS "otherBookings"
       FROM ${TABLES} WHERE ${LISTED} AND b.reference = $2`, [today, reference]);
     return booking ?? null;

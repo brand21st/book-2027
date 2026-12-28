@@ -1,8 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { BookingsStore } from "./bookings.store.js";
 import { nextWeekends, nightsBetween } from "./dates.js";
-import { isUnreachable } from "./db.js";
+import { isDiscountUsed, isUnreachable } from "./db.js";
+import { bestDiscount } from "./discounts.js";
 import { HttpError } from "./errors.js";
+import { GuestsStore } from "./guests.store.js";
 import { SiteStore } from "./site.store.js";
 import { StaysStore } from "./stays.store.js";
 import { TODAY } from "./tokens.js";
@@ -28,6 +30,7 @@ export class ListingsService {
     @Inject(StaysStore) private readonly stays: StaysStore,
     @Inject(BookingsStore) private readonly bookings: BookingsStore,
     @Inject(SiteStore) private readonly site: SiteStore,
+    @Inject(GuestsStore) private readonly guests: GuestsStore,
     @Inject(TODAY) private readonly today: () => string,
   ) {}
 
@@ -53,14 +56,21 @@ export class ListingsService {
     return listing;
   }
 
-  async quote(slug: string, checkIn: string, checkOut: string) {
+  async quote(slug: string, checkIn: string, checkOut: string, user?: User) {
     const [stay, settings] = await Promise.all([this.find(slug), this.site.booking()]);
-    return this.price(stay, checkIn, checkOut, settings);
+    return (await this.price(stay, checkIn, checkOut, settings, user)).quote;
   }
 
-  private price(l: Listing, checkIn: string, checkOut: string, settings: BookingSettings): Quote {
+  /** The price for these nights, with this guest's best discount taken off. */
+  private async price(l: Listing, checkIn: string, checkOut: string, settings: BookingSettings, user?: User): Promise<{ quote: Quote; discountId: string | null }> {
     const nights = this.checkDates(checkIn, checkOut, settings.maxNights);
-    return { checkIn, checkOut, ...this.sum(l, nights, settings) };
+    const sum = this.sum(l, nights, settings);
+    const standing = user && await this.guests.standing(user.id, this.today());
+    const off = standing ? bestDiscount(sum.subtotal, standing.stays, standing.loyalty, standing.open) : null;
+    return {
+      quote: { checkIn, checkOut, ...sum, discount: off && { amount: off.amount, label: off.label }, total: sum.total - (off?.amount ?? 0) },
+      discountId: off?.id ?? null,
+    };
   }
 
   private sum(l: Listing, nights: number, { servicePercent }: BookingSettings): Price {
@@ -120,11 +130,14 @@ export class ListingsService {
     return { ...shown, ...score(listing), maxNights: settings.maxNights, today: now, booked, similar: cards };
   }
 
-  async book(user: User, input: { listing: string; checkIn: string; checkOut: string; guests: number }) {
+  async book(user: User, input: { listing: string; checkIn: string; checkOut: string; guests: number; total?: number }) {
     const [listing, settings] = await Promise.all([this.find(input.listing), this.site.booking()]);
     if (input.guests > listing.guests) throw new HttpError(400, `This stay sleeps up to ${listing.guests}.`);
-    const booking = await this.bookings.book({ stayId: listing.id, slug: listing.slug, guests: input.guests, user, quote: this.price(listing, input.checkIn, input.checkOut, settings) })
+    const { quote, discountId } = await this.price(listing, input.checkIn, input.checkOut, settings, user);
+    if (input.total !== undefined && input.total !== quote.total) throw new HttpError(409, "The price has changed. Please check the new total, then reserve again.");
+    const booking = await this.bookings.book({ stayId: listing.id, slug: listing.slug, guests: input.guests, user, quote, discountId })
       .catch((error) => {
+        if (isDiscountUsed(error)) throw new HttpError(409, "Your discount has just been used on another booking. Please check the new total, then reserve again.");
         // It may have been saved just before the connection was lost.
         if (isUnreachable(error)) throw new HttpError(503, "We couldn't confirm that booking. Please check My bookings before you try again.");
         throw error;

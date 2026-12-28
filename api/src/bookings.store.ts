@@ -4,7 +4,7 @@ import { isDeadlock, isOverlap, type Db } from "./db.js";
 import { takesNights } from "./nights.js";
 import type { Booking, DateRange, MyBooking, Photo, Quote, User } from "./types.js";
 
-type MineRow = DateRange & Pick<MyBooking, "reference" | "guests" | "total"> & Omit<MyBooking["listing"], "cover"> & { cancelled: boolean; cover: Photo };
+type MineRow = DateRange & Pick<MyBooking, "reference" | "guests" | "total" | "discount"> & Omit<MyBooking["listing"], "cover"> & { cancelled: boolean; cover: Photo };
 
 export const newReference = () => `OT-${randomBytes(4).toString("hex").toUpperCase()}`;
 
@@ -12,14 +12,15 @@ export class BookingsStore {
   constructor(private readonly db: Db) {}
 
   /** Null when some of the nights are taken. The database decides that, so two guests can't both win. */
-  async book({ stayId, slug, guests, user, quote }: { stayId: string; slug: string; guests: number; user: User; quote: Quote }): Promise<Booking | null> {
+  async book({ stayId, slug, guests, user, quote, discountId }: { stayId: string; slug: string; guests: number; user: User; quote: Quote; discountId: string | null }): Promise<Booking | null> {
     const reference = newReference();
     // Locking the stay makes bookings for it queue up. Without that, two at once can each wait for the other.
     const insert = () => this.db.query(`
-      INSERT INTO app.bookings (reference, stay_id, profile_id, check_in, check_out, guests, status, nightly, subtotal, cleaning, service, total)
-      SELECT $1, id, $3::uuid, $4::date, $5::date, $6::integer, 'confirmed', $7::integer, $8::integer, $9::integer, $10::integer, $11::integer
+      INSERT INTO app.bookings (reference, stay_id, profile_id, check_in, check_out, guests, status, nightly, subtotal, cleaning, service, total, discount, discount_label, discount_id)
+      SELECT $1, id, $3::uuid, $4::date, $5::date, $6::integer, 'confirmed', $7::integer, $8::integer, $9::integer, $10::integer, $11::integer, $12::integer, $13, $14::uuid
       FROM app.stays WHERE id = $2 FOR NO KEY UPDATE`,
-    [reference, stayId, user.id, quote.checkIn, quote.checkOut, guests, quote.nightly, quote.subtotal, quote.cleaning, quote.service, quote.total]);
+    [reference, stayId, user.id, quote.checkIn, quote.checkOut, guests, quote.nightly, quote.subtotal, quote.cleaning, quote.service, quote.total,
+      quote.discount?.amount ?? 0, quote.discount?.label ?? null, discountId]);
     try {
       await insert().catch((error) => { if (isDeadlock(error)) return insert(); throw error; });
     } catch (error) {
@@ -66,7 +67,7 @@ export class BookingsStore {
   /** A guest's own bookings, including ones at stays that have since been hidden. */
   async of(userId: string, today: string): Promise<MyBooking[]> {
     const rows = await this.db.query<MineRow>(`
-      SELECT b.reference, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", b.guests, b.total, b.status = 'cancelled' AS cancelled,
+      SELECT b.reference, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", b.guests, b.total, b.discount, b.status = 'cancelled' AS cancelled,
         s.slug, s.name, s.place, s.state, s.land, s.kind,
         (SELECT jsonb_build_object('src', p.src, 'alt', p.alt, 'caption', p.caption) FROM app.stay_photos p WHERE p.stay_id = s.id ORDER BY p.position LIMIT 1) AS cover
       FROM app.bookings b JOIN app.stays s ON s.id = b.stay_id

@@ -10,7 +10,8 @@ export function mayPass(headers: Headers, method: string) {
   return method === "GET" || (headers.get("origin") === `http://${host}` && (headers.get("content-type") ?? "").startsWith("application/json"));
 }
 
-const ROUTES = [/^POST (blocks|holds)$/, /^GET clashes$/, /^(GET|PATCH) entries\/[\w-]+$/, /^POST entries\/[\w-]+\/(release|confirm)$/, /^(GET|PUT) stays\/[a-z0-9-]+\/rooms$/];
+const ROUTES = [/^POST (blocks|holds)$/, /^GET clashes$/, /^(GET|PATCH) entries\/[\w-]+$/, /^POST entries\/[\w-]+\/(release|confirm)$/, /^(GET|PUT) stays\/[a-z0-9-]+\/rooms$/,
+  /^POST guests\/[\w-]+\/discounts$/, /^POST discounts\/[\w-]+\/remove$/, /^PUT loyalty$/];
 export const allowed = (method: string, path: string[]) => ROUTES.some((route) => route.test(`${method} ${path.join("/")}`));
 
 export type Sent<T> = { ok: true; data: T } | { ok: false; error: string; clashes?: Clash[]; latest?: T };

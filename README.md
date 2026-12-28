@@ -17,7 +17,7 @@ npm run build && npm start
 |---|---|
 | `GET /api/listings` | List stays. Filters: `land`, `place`, `guests`, `checkIn`, `checkOut`, `sort`. Each stay has an `offer`: the searched dates or its next free weekend, with the full price |
 | `GET /api/listings/:slug` | One stay, with taken nights and similar stays. Takes `checkIn`, `checkOut` and `guests` for the similar stays |
-| `GET /api/listings/:slug/quote` | Price for `checkIn` and `checkOut` |
+| `GET /api/listings/:slug/quote` | Price for `checkIn` and `checkOut`. A logged-in guest's best discount is taken off: their loyalty level or a one-off from the owner, never both |
 | `POST /api/bookings` | Reserve nights (login needed). Returns 409 if any are taken |
 | `GET /api/bookings` | The logged-in guest's bookings |
 | `POST /api/bookings/:reference/cancel` | Cancel your own booking, up to the day before check-in |

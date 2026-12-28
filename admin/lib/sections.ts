@@ -11,7 +11,7 @@ export const groups: { label: string; items: Section[] }[] = [
     section("stays", "Stays", BedDouble, "Add and edit homes, photos and prices, and choose which are live."),
   ] },
   { label: "People", items: [
-    section("guests", "Guests", Users, "Contact details and booking history for each guest."),
+    section("guests", "Guests", Users, "Contact details, booking history, discounts and loyalty for each guest."),
     section("reviews", "Reviews", Star, "Show or hide what guests have written."),
   ] },
   { label: "Other", items: [
